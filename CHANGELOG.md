@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.38
+- Industrial Evolution: Dodges meteors and rogue asteroids that would pass within their radius plus the fleet's radius plus 150 units in the next 4 seconds, under "Steer around hazards". Same rule as IndEvo's own fleets.
+
 ## 0.1.37
 - Wormholes: The pulsar beam wait works at a terminus with links to several others. Fixed the fleet going through into the beam on arrival.
 - Reverse Polarity: The player's turn-off is kept across save and load. It counts only in hyperspace, when no other ability turned it off.

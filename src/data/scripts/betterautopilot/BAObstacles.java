@@ -67,6 +67,38 @@ final class BAObstacles {
             out.add(new BAGeom.Circle(c.x, c.y, rr, pl, "star"));
         }
         shells(loc, fleet, step, out);
+        meteors(loc, fleet, step, out);
+    }
+
+    /** Industrial Evolution's meteors and rogue asteroids (entity tag), and the NPC dodge rule IndEvo gives its fleets. */
+    static final String METEOR_TAG = "IndEvo_MeteorSwarm";
+    static final float METEOR_LOOK = 4f, METEOR_CLEAR = 150f;
+
+    /**
+     * Industrial Evolution meteors that pass close to the fleet within METEOR_LOOK seconds (both moving on as now): a
+     * circle at the meteor's spot at the closest approach, the meteor's radius plus the fleet's plus METEOR_CLEAR, as
+     * IndEvo's own fleets dodge them. Left out when the target is inside.
+     */
+    static void meteors(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, List<BAGeom.Circle> out) {
+        if (indEvo == null) indEvo = Global.getSettings().getModManager().isModEnabled("IndEvo");
+        if (!indEvo) return;
+        Vector2f p = fleet.getLocation(), v = fleet.getVelocity(), t = step.getLocation();
+        for (CustomCampaignEntityAPI e : loc.getCustomEntitiesWithTag(METEOR_TAG)) {
+          try {
+            if (e.hasTag("fading_out_and_expiring")) continue;
+            Vector2f m = e.getLocation(), u = e.getVelocity();
+            float rx = m.x - p.x, ry = m.y - p.y, wx = u.x - v.x, wy = u.y - v.y;
+            float w2 = wx * wx + wy * wy;
+            float tc = w2 > 0.01f ? Math.max(0f, Math.min(METEOR_LOOK, -(rx * wx + ry * wy) / w2)) : 0f;
+            float dx = rx + wx * tc, dy = ry + wy * tc;
+            float clear = e.getRadius() + fleet.getRadius() + METEOR_CLEAR;
+            if (dx * dx + dy * dy > clear * clear) continue;
+            float cx = m.x + u.x * tc, cy = m.y + u.y * tc;
+            if (Float.isNaN(cx) || Float.isNaN(cy)) continue;
+            if (BAGeom.dist(t.x, t.y, cx, cy) <= clear + step.getRadius()) continue;
+            out.add(new BAGeom.Circle(cx, cy, clear, e, "meteor"));
+          } catch (Throwable x) { /* a meteor without a location or velocity: left out */ }
+        }
     }
 
     /** Industrial Evolution's mortar shells: entity type, and the plugin's public field target (where the shell lands). */
