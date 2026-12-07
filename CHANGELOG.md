@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.39
+- Industrial Evolution: Meteors moving away from the fleet are no longer dodged. Fixed the fleet swerving after a meteor had passed.
+- Industrial Evolution: Rocks that move on an orbit with no velocity are left out, as IndEvo's own fleets do.
+- Hazards: Meteors and mortar shells no longer move the stop point outside a star or corona.
+
 ## 0.1.38
 - Industrial Evolution: Dodges meteors and rogue asteroids that would pass within their radius plus the fleet's radius plus 150 units in the next 4 seconds, under "Steer around hazards". Same rule as IndEvo's own fleets.
 

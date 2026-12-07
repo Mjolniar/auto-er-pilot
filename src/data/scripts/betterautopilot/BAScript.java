@@ -615,7 +615,10 @@ public class BAScript implements EveryFrameScript {
 
         // obstacles
         List<BAGeom.Circle> circles = new ArrayList<BAGeom.Circle>();
-        if (BASettings.hazards) BAObstacles.hazards(loc, fleet, step, circles);
+        if (BASettings.hazards) {
+            BAObstacles.hazards(loc, fleet, step, circles);
+            BAObstacles.moving(loc, fleet, step, circles);
+        }
         if (BASettings.fleets) BAObstacles.fleets(loc, fleet, step, circles);
         // a stronger hostile fleet that could reach the fleet within 8 seconds (the NPC rule for fleeing: spin-up plus 5);
         // independent of the fleet setting and of what the fleet sees (Sustained Burn doubles how far it is seen)

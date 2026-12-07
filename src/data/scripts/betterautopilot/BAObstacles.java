@@ -66,6 +66,13 @@ final class BAObstacles {
             if (rr <= 0f) continue;
             out.add(new BAGeom.Circle(c.x, c.y, rr, pl, "star"));
         }
+    }
+
+    /**
+     * Moving dangers for the route (not for a stop point outside a hazard, which they would turn around the circle):
+     * Industrial Evolution's mortar shell landing points and meteors.
+     */
+    static void moving(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, List<BAGeom.Circle> out) {
         shells(loc, fleet, step, out);
         meteors(loc, fleet, step, out);
     }
@@ -87,9 +94,12 @@ final class BAObstacles {
           try {
             if (e.hasTag("fading_out_and_expiring")) continue;
             Vector2f m = e.getLocation(), u = e.getVelocity();
+            // IndEvo's rule: rocks with no velocity (moving on an orbit) are left out
+            if (u.x * u.x + u.y * u.y < 1f) continue;
             float rx = m.x - p.x, ry = m.y - p.y, wx = u.x - v.x, wy = u.y - v.y;
             float w2 = wx * wx + wy * wy;
-            float tc = w2 > 0.01f ? Math.max(0f, Math.min(METEOR_LOOK, -(rx * wx + ry * wy) / w2)) : 0f;
+            if (w2 < 1f || rx * wx + ry * wy >= 0f) continue;   // moving apart: the closest approach is past
+            float tc = Math.min(METEOR_LOOK, -(rx * wx + ry * wy) / w2);
             float dx = rx + wx * tc, dy = ry + wy * tc;
             float clear = e.getRadius() + fleet.getRadius() + METEOR_CLEAR;
             if (dx * dx + dy * dy > clear * clear) continue;
