@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.40
+- README, settings: Removed the line that said Industrial Evolution radiation fields are steered around.
+
 ## 0.1.39
 - Industrial Evolution: Meteors moving away from the fleet are no longer dodged. Fixed the fleet swerving after a meteor had passed.
 - Industrial Evolution: Rocks that move on an orbit with no velocity are left out, as IndEvo's own fleets do.
@@ -34,7 +37,7 @@
 
 ## 0.1.33
 - Industrial Evolution: Slows down in minefields under "Slow down in asteroid belts and fields". Mines friendly to the player are left out. Enhanced Sustained Burn does not skip them.
-- Industrial Evolution: Radiation fields are steered around like star coronas.
+- Hazards: Other mods' corona-like terrain counts as a corona when it reports a size.
 - Industrial Evolution: Steers clear of mortar shell landing points until the shells land. Room: IndEvo's blast radius setting plus 100 units.
 - Targets: Other mods' probes go under survey probes. SEEKER's boss ship wrecks go under derelict ships.
 - Settings: The Enabled description lists colonies among the default targets.
