@@ -48,6 +48,14 @@ final class BAStorms {
     private static MethodHandle ratCellAt, ratStorming, ratSignaling;
     private static boolean ratResolved;
 
+    /** RAT's storm terrain or a subclass (its abyss fog). Its storms are read by ratAhead, not as slow terrain. */
+    static boolean ratTerrain(Object p) {
+        for (Class<?> c = p == null ? null : p.getClass(); c != null; c = c.getSuperclass()) {
+            if (RAT_STORMS.equals(c.getName())) return true;
+        }
+        return false;
+    }
+
     /** RAT is on and its storm cells can be read. */
     static boolean ratOn() {
         if (!ratResolved) {

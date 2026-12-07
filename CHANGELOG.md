@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.41
+- Targets: Abandoned stations with no market, such as the Abandoned Research Station in Tia-Taxet and the Abandoned Spacedock in Kumari Kandam, are filed under abandoned stations.
+- Pulsar wait: Fixed a mouse click (ability bar, time controls) restarting the 10-day wait at a jump point, and the fleet stopping again after the wait had ended.
+- Pulsar wait: The wait at a wormhole terminus ends after 10 days, as at jump points.
+- Sustained Burn, Reverse Polarity: A turn-off for a laid-in course stays when the player clicks the course's next jump point or takes a detour to a clicked target.
+- Random Assortment of Things: Fixed the fleet slowing down for "asteroids" in Abyssal Depths storm cells. Storms there are handled by the storm setting.
+- Industrial Evolution: The mortar blast size is read once per load.
+
 ## 0.1.40
 - README, settings: Removed the line that said Industrial Evolution radiation fields are steered around.
 

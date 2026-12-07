@@ -93,6 +93,8 @@ public final class BAGates {
     /** The route uses Bifrost gates, or wormhole termini (never both). */
     static boolean bifrost, wormhole;
     static float waited;
+    /** Game clock when the wait for a wormhole exit in a pulsar beam began (0: none). Capped at BAJumpWait.MAX_DAYS. */
+    static long beamSince;
     /** Seconds before a new course is planned, after one was laid in during a transit (the jump has a delay). */
     static float holdPlan;
     static final float PLAN_HOLD = 5f;
@@ -110,6 +112,7 @@ public final class BAGates {
         bifrost = false;
         wormhole = false;
         waited = 0f;
+        beamSince = 0L;
         holdPlan = 0f;
         restoreGoal = false;
         fromSave = false;
@@ -219,8 +222,11 @@ public final class BAGates {
                 if (it != entry() && it != null) { waited = 0f; return; }
                 // a wormhole exit in a pulsar beam: wait like at a jump point (BAJumpWait); the arrival dialog still works
                 if (wormhole && BASettings.jumpPulsarWait && exit() != null && BAJumpWait.inBeam(exit(), fleet.getRadius())) {
-                    waited = 0f;
-                    return;
+                    if (beamSince == 0L) beamSince = Global.getSector().getClock().getTimestamp();
+                    if (Global.getSector().getClock().getElapsedDaysSince(beamSince) <= BAJumpWait.MAX_DAYS) {
+                        waited = 0f;
+                        return;
+                    }
                 }
                 waited += amount;
                 if (waited < ARRIVAL_WAIT || ui.isShowingDialog()) return;
@@ -543,6 +549,7 @@ public final class BAGates {
         bifrost = false;
         wormhole = false;
         waited = 0f;
+        beamSince = 0L;
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         if (fleet != null) unsetMemory(fleet.getMemoryWithoutUpdate());
     }

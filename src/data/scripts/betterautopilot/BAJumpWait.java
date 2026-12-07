@@ -90,8 +90,11 @@ final class BAJumpWait {
         return false;
     }
 
-    /** The player took over: a wait (and its 10 days) starts over next time. */
-    void clear() { reset(null); }
+    /**
+     * The player took over: a wait (and its 10 days) starts over next time, unless the fleet still has the jump point as its
+     * target (a click on the ability bar or the time controls).
+     */
+    void clear(SectorEntityToken target) { if (target != jp) reset(null); }
 
     private void reset(SectorEntityToken step) {
         jp = step;

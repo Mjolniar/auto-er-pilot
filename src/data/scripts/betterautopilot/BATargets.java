@@ -87,6 +87,9 @@ final class BATargets {
             if (t.startsWith("skr_") && t.endsWith("wreckage")) return WRECKS;   // SEEKER's boss ship wrecks
             if (t.contains("hypershunt") || t.endsWith("_tap")) return HYPERSHUNTS;
             if (t.contains("crate") || t.contains("wreckage")) return CACHES;
+            // story stations with no market, such as the Abandoned Research Station in Tia
+            String n = e.getName();
+            if (m == null && e.hasTag(Tags.STATION) && n != null && n.toLowerCase(Locale.ROOT).contains("abandoned")) return ABANDONED;
         }
         if (e.hasTag(Tags.STATION) || colony) return STATIONS;
         // salvageable objects that fit no switch above, such as other mods' derelict stations

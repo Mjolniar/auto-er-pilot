@@ -44,7 +44,7 @@ ba_tColonies,Colonies,Boolean,true,,"Planets with a colony on them, yours or any
 ba_tStars,Stars and black holes,Boolean,true,,"Stars, neutron stars and black holes.",,,Targets
 ba_tStationsHeader,Stations,Header,Stations,,,,,Targets
 ba_tStations,Stations,Boolean,false,,"Stations with a market (faction stations, pirate and Pather bases, your own, etc.), plus any other station that isn't listed below.",,,Targets
-ba_tAbandoned,Abandoned stations,Boolean,false,,"The game's abandoned stations, the ones you can use for storage.",,,Targets
+ba_tAbandoned,Abandoned stations,Boolean,false,,"The game's abandoned stations, the ones you can use for storage, plus the empty ones like the old research station in Tia-Taxet.",,,Targets
 ba_tResearch,Research stations,Boolean,false,,Derelict research stations you can salvage.,,,Targets
 ba_tMining,Mining stations,Boolean,false,,Derelict mining stations you can salvage.,,,Targets
 ba_tHabitats,Orbital habitats,Boolean,false,,Derelict orbital habitats you can salvage.,,,Targets

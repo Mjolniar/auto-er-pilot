@@ -197,18 +197,19 @@ final class BAAbilities {
 
     /**
      * A new trip (key: where a laid-in course ends, or the clicked target): the player's turn-offs of Sustained Burn and
-     * Reverse Polarity apply to one trip, all steps of a course included.
+     * Reverse Polarity apply to one trip, all steps of a course included. A turn-off for the laid-in course or gate route
+     * (course, routeGoal) is kept through a detour to a clicked target.
      */
-    void newKey(CampaignFleetAPI fleet, SectorEntityToken key) {
+    void newKey(CampaignFleetAPI fleet, SectorEntityToken key, SectorEntityToken course, SectorEntityToken routeGoal) {
         target = key;
         // the player's turn-offs for this trip, from before a save and load
         MemoryAPI m = fleet.getMemoryWithoutUpdate();
         Object off = m.get(SB_OFF_FOR);
         sbPlayerOff = off != null && off == key;
-        if (off != null && off != key) m.unset(SB_OFF_FOR);
+        if (off != null && off != key && off != course && off != routeGoal) m.unset(SB_OFF_FOR);
         Object rpOff = m.get(RP_OFF_FOR);
         rpPlayerOff = rpOff != null && rpOff == key;
-        if (rpOff != null && rpOff != key) m.unset(RP_OFF_FOR);
+        if (rpOff != null && rpOff != key && rpOff != course && rpOff != routeGoal) m.unset(RP_OFF_FOR);
     }
 
     /** The trip the fleet flies itself on (set by newKey). */

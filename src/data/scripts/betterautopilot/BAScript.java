@@ -33,6 +33,9 @@ public class BAScript implements EveryFrameScript {
 
     private float planIn = 0f;
     private SectorEntityToken lastStep, lastKey;
+    /** The last onCourse() check: the clicked step, the course at the time, and the answer. */
+    private SectorEntityToken ocStep, ocCourse;
+    private boolean ocOn;
     private boolean slow, override;
     /** Go Dark holds the fleet slow this frame (the steering goes on at slow speed). */
     private boolean darkSlow;
@@ -228,10 +231,18 @@ public class BAScript implements EveryFrameScript {
         }
         // the trip: where a laid-in course ends, or the clicked target
         SectorEntityToken course = ui.getUltimateCourseTarget(), routeGoal = BAGates.goal();
-        SectorEntityToken key = ui.isFollowingDirectCommand() ? step : routeGoal != null ? routeGoal : course != null ? course : step;
+        SectorEntityToken trip = routeGoal != null ? routeGoal : course;
+        boolean direct = ui.isFollowingDirectCommand();
+        // a click on the course's own next step (such as its jump point) stays on the trip
+        if (direct && trip != null && (step != ocStep || course != ocCourse)) {
+            ocStep = step;
+            ocCourse = course;
+            ocOn = onCourse(ui, step);
+        }
+        SectorEntityToken key = trip == null || direct && !(step == ocStep && ocOn) ? step : trip;
         if (key != lastKey) {
             lastKey = key;
-            abilities.newKey(fleet, key);
+            abilities.newKey(fleet, key, course, routeGoal);
         }
         if (slipExitLeft > 0f) slipExitLeft -= amount;
         planIn -= amount;
@@ -324,6 +335,14 @@ public class BAScript implements EveryFrameScript {
         if (ours) ui.clearLaidInCourse();
     }
 
+    /** step is the laid-in course's current target, its end, or its next step. */
+    static boolean onCourse(CampaignUIAPI ui, SectorEntityToken step) {
+        SectorEntityToken cur = ui.getCurrentCourseTarget();
+        if (cur == null || step == null) return false;
+        if (step == cur || step == ui.getUltimateCourseTarget()) return true;
+        try { return ui.getNextStepForCourse(cur) == step; } catch (Throwable t) { return false; }
+    }
+
     /** Not steering: nothing is applied, and slipstream drift from an earlier stay is not corrected later. */
     private void idle(String why) {
         slow = false;
@@ -336,7 +355,8 @@ public class BAScript implements EveryFrameScript {
         entering = null;
         stickyKey = null;
         stickySide = 0;
-        jumpWait.clear();
+        CampaignFleetAPI pf = Global.getSector().getPlayerFleet();
+        jumpWait.clear(pf == null ? null : pf.getInteractionTarget());
         note(why);
     }
 

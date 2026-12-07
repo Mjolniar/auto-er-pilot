@@ -159,17 +159,23 @@ final class BAObstacles {
         shellBad = false;
         shellTarget = null;
         shellClass = null;
+        blastRead = -1f;
     }
+
+    /** The blast radius read once per load (an IndEvo version without the setting would log an error on every read). */
+    private static float blastRead = -1f;
 
     /** IndEvo's mortar blast radius from its LunaLib setting, else SHELL_BLAST. */
     static float shellBlast() {
+        if (blastRead > 0f) return blastRead;
+        blastRead = SHELL_BLAST;
         try {
             if (Global.getSettings().getModManager().isModEnabled("lunalib")) {
                 Double d = BALuna.dblOf("IndEvo", "IndEvo_Artillery_mortar_explosionSize");
-                if (d != null && d > 0d && d < 5000d) return d.floatValue();
+                if (d != null && d > 0d && d < 5000d) blastRead = d.floatValue();
             }
         } catch (Throwable x) { /* no setting */ }
-        return SHELL_BLAST;
+        return blastRead;
     }
 
     /**
@@ -300,7 +306,8 @@ final class BAObstacles {
         if (p == null || p instanceof HyperspaceTerrainPlugin || p instanceof SlipstreamTerrainPlugin2) return false;
         boolean all = p.hasAIFlag(TerrainAIFlags.DANGEROUS_UNLESS_GO_SLOW);
         if (all) return !rocksOff;
-        return p.hasAIFlag(TerrainAIFlags.DANGEROUS_UNLESS_GO_SLOW, fleet);
+        // RAT's abyss fog reports it inside a storm cell; the storm check handles those
+        return p.hasAIFlag(TerrainAIFlags.DANGEROUS_UNLESS_GO_SLOW, fleet) && !BAStorms.ratTerrain(p);
     }
 
     /**
