@@ -654,6 +654,18 @@ public class BAScript implements EveryFrameScript {
             if (storm != null) circles.add(storm);
         }
         if (slipCircle != null) circles.add(slipCircle);
+        // riding: the route skips a circle over its end point, so the point ahead moves on down the stream past it
+        if (riding && in != null) {
+            float look = RIDE_LOOK;
+            for (BAGeom.Circle c : circles) {
+                float dc = BAGeom.dist(px, py, c.x, c.y);
+                if (dc > c.r && BAGeom.dist(bx, by, c.x, c.y) <= c.r) look = Math.max(look, dc + c.r + STEP);
+            }
+            if (look > RIDE_LOOK) {
+                float[] ahead = BASlip.pointAhead(in.s, in.along, rev, look);
+                if (ahead != null) { bx = ahead[0]; by = ahead[1]; }
+            }
+        }
         circles = BAGeom.merge(circles, px, py, bx, by);
         if (BASettings.debug && listObstacles) {
             listObstacles = false;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.42
+- Slipstreams: While riding, a hostile fleet sitting on the stream about 3000 units ahead is no longer skipped by the route.
+- Sustained Burn: A turn-off by the game while a dialog is open or in a battle is no longer taken as the player's.
+
 ## 0.1.41
 - Targets: Abandoned stations with no market, such as the Abandoned Research Station in Tia-Taxet and the Abandoned Spacedock in Kumari Kandam, are filed under abandoned stations.
 - Pulsar wait: Fixed a mouse click (ability bar, time controls) restarting the 10-day wait at a jump point, and the fleet stopping again after the wait had ended.

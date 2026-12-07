@@ -141,7 +141,9 @@ final class BAAbilities {
             sbRestore = false;
         }
         if (!on && sbWas) {
-            boolean byPlayer = !sbOffHere && now - inputAt < INPUT_WINDOW_NS && !otherActive(fleet, sb);
+            // not while a dialog is open or in a battle: the game turns it off there, and the hotkey does nothing
+            boolean byPlayer = !sbOffHere && now - inputAt < INPUT_WINDOW_NS && !otherActive(fleet, sb)
+                    && !Global.getSector().getCampaignUI().isShowingDialog() && fleet.getBattle() == null;
             // turned off by the game soon after this class turned it on: wait longer, each start outside a stream stops the fleet
             if (!byPlayer && !sbOffHere && now - sbOnAt < QUICK_OFF_NS) {
                 sbRetryIn = Math.max(sbRetryIn, QUICK_OFF_WAIT);
