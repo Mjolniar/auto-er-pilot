@@ -83,6 +83,8 @@ final class BATargets {
             if (t.contains("mining")) return MINING;
             if (t.contains("habitat")) return HABITATS;
             if (t.contains("cryosleeper")) return CRYOSLEEPERS;
+            if (t.contains("probe")) return PROBES;
+            if (t.startsWith("skr_") && t.endsWith("wreckage")) return WRECKS;   // SEEKER's boss ship wrecks
             if (t.contains("hypershunt") || t.endsWith("_tap")) return HYPERSHUNTS;
             if (t.contains("crate") || t.contains("wreckage")) return CACHES;
         }

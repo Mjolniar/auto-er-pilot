@@ -12,6 +12,8 @@ public class BALuna implements LunaSettingsListener {
     static Boolean bool(String id) { return LunaSettings.getBoolean(BASettings.MOD, id); }
     static Integer integer(String id) { return LunaSettings.getInt(BASettings.MOD, id); }
     static Double dbl(String id) { return LunaSettings.getDouble(BASettings.MOD, id); }
+    /** Another mod's LunaLib number setting, or null. */
+    static Double dblOf(String mod, String id) { return LunaSettings.getDouble(mod, id); }
 
     /** Saving in LunaLib's menu applies the new values at once. */
     @Override

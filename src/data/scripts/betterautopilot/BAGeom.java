@@ -14,7 +14,7 @@ public final class BAGeom {
     /** Largest step along a circle for one route point, in radians (about 29 degrees). */
     static final float MAX_ARC_STEP = 0.5f;
 
-    /** A circle to keep out of. kind: "hazard", "star", "fleet" or "storm". key: the object it stands for. */
+    /** A circle to keep out of. kind: "hazard", "star", "shell", "fleet" or "storm". key: the object it stands for. */
     public static final class Circle {
         public final float x, y, r;
         public final Object key;

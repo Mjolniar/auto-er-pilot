@@ -1,7 +1,17 @@
 # Changelog
 
+## 0.1.33
+- Industrial Evolution: Slows down in minefields under "Slow down in asteroid belts and fields". Mines friendly to the player are left out. Enhanced Sustained Burn does not skip them.
+- Industrial Evolution: Radiation fields are steered around like star coronas.
+- Industrial Evolution: Steers clear of mortar shell landing points until the shells land. Room: IndEvo's blast radius setting plus 100 units.
+- Targets: Other mods' probes go under survey probes. SEEKER's boss ship wrecks go under derelict ships.
+- Settings: The Enabled description lists colonies among the default targets.
+- Settings: The storm detour limit is described as the extra distance a detour adds.
+- Settings: Removed the Neutrino Detector line from "Burn out of coronas and pulsar beams".
+- README: Targets from other mods are sorted by type id. Jump points with more than one exit keep the dialog.
+
 ## 0.1.32
-- Sustained Burn: Removed the turn-off within 2000 units of the target. It stays on until arrival.
+- Sustained Burn: Removed the turn-off within 2000 units of the target.
 - Coronas and pulsar beams: Removed the turn-off close to the target. Sustained Burn goes off only when a corona, event horizon or pulsar beam holds the fleet back for 4 seconds.
 
 ## 0.1.31

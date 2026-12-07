@@ -408,8 +408,8 @@ public class BAScript implements EveryFrameScript {
             float look = BAGeom.brakeDistance(Math.max(speed, vf), slowV, brake) + fleet.getRadius() + 200f;
             if (BAStorms.ahead(h, px, py, dx, dy, look, fleet.getRadius() + 100f) >= 0f) { slow = true; slowText = "storm: moving slowly"; why = slowText; }
         }
-        // Enhanced Sustained Burn (SEEKER) stops asteroid impacts while it is on
-        boolean rocks = !hyper && BASettings.asteroidsSlow && !BAAbilities.noAsteroidImpacts(fleet);
+        // asteroids and minefields; Enhanced Sustained Burn (SEEKER) stops asteroid impacts while it is on (BAObstacles.slowTerrain)
+        boolean rocks = !hyper && BASettings.asteroidsSlow;
 
         // a star, black hole or a point inside a corona or event horizon: stop outside it and end the course there; the
         // way to the stop point goes around other hazards and fleets like any other

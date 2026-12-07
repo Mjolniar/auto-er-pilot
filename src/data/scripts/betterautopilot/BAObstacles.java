@@ -1,8 +1,10 @@
 package data.scripts.betterautopilot;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CampaignTerrainAPI;
 import com.fs.starfarer.api.campaign.CampaignTerrainPlugin;
+import com.fs.starfarer.api.campaign.CustomCampaignEntityAPI;
 import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
@@ -12,9 +14,12 @@ import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.terrain.BaseTerrain;
 import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
 import com.fs.starfarer.api.impl.campaign.terrain.PulsarBeamTerrainPlugin;
+import com.fs.starfarer.api.impl.campaign.terrain.StarCoronaTerrainPlugin;
 import com.fs.starfarer.api.impl.campaign.velfield.SlipstreamTerrainPlugin2;
 import org.lwjgl.util.vector.Vector2f;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,7 +48,7 @@ final class BAObstacles {
             if (p == null || p instanceof HyperspaceTerrainPlugin || p instanceof SlipstreamTerrainPlugin2
                     || p instanceof PulsarBeamTerrainPlugin) continue;
             boolean careful = p.hasAIFlag(TerrainAIFlags.AVOID_VERY_CAREFULLY);
-            boolean drain = p.hasAIFlag(TerrainAIFlags.CR_DRAIN) || p.hasAIFlag(TerrainAIFlags.CR_DRAIN, fleet);
+            boolean drain = drains(p, fleet);
             if (!careful && !drain) continue;
             if (p instanceof BaseTerrain && ((BaseTerrain) p).getRelatedEntity() == step) continue;
             Vector2f c = terrain.getLocation();
@@ -61,6 +66,60 @@ final class BAObstacles {
             if (rr <= 0f) continue;
             out.add(new BAGeom.Circle(c.x, c.y, rr, pl, "star"));
         }
+        shells(loc, fleet, step, out);
+    }
+
+    /** Industrial Evolution's mortar shells: entity type, and the plugin's public field target (where the shell lands). */
+    static final String SHELL_TYPE = "IndEvo_artillery_projectile";
+    /** Blast radius when IndEvo's setting can not be read (its default), and the room IndEvo's own fleets keep past it. */
+    static final float SHELL_BLAST = 300f, SHELL_MARGIN = 100f;
+    private static Boolean indEvo;
+    private static MethodHandle shellTarget;
+    private static Class<?> shellClass;
+    private static boolean shellBad;
+
+    /**
+     * Industrial Evolution mortar shells on their way: a circle at the landing point, the blast radius plus SHELL_MARGIN
+     * plus the fleet's radius, until the shell lands (as IndEvo's fleets avoid them). Left out when the target is inside.
+     */
+    static void shells(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, List<BAGeom.Circle> out) {
+        if (shellBad) return;
+        if (indEvo == null) indEvo = Global.getSettings().getModManager().isModEnabled("IndEvo");
+        if (!indEvo) return;
+        Vector2f t = step.getLocation();
+        float blast = -1f;
+        for (CustomCampaignEntityAPI e : loc.getCustomEntities()) {
+            if (!SHELL_TYPE.equals(e.getCustomEntityType())) continue;
+            try {
+                Object p = e.getCustomPlugin();
+                if (p == null) continue;
+                if (shellTarget == null || shellClass != p.getClass()) {
+                    shellTarget = MethodHandles.publicLookup().findGetter(p.getClass(), "target", Vector2f.class);
+                    shellClass = p.getClass();
+                }
+                Vector2f c = (Vector2f) shellTarget.invoke(p);
+                if (c == null) continue;
+                if (blast < 0f) blast = shellBlast();
+                float rr = blast + SHELL_MARGIN + fleet.getRadius();
+                if (BAGeom.dist(t.x, t.y, c.x, c.y) <= rr + step.getRadius()) continue;
+                out.add(new BAGeom.Circle(c.x, c.y, rr, e, "shell"));
+            } catch (Throwable x) {
+                shellBad = true;
+                BAScript.LOG.warn("Auto-er Pilot: Industrial Evolution shells could not be read; they are left out", x);
+                return;
+            }
+        }
+    }
+
+    /** IndEvo's mortar blast radius from its LunaLib setting, else SHELL_BLAST. */
+    static float shellBlast() {
+        try {
+            if (Global.getSettings().getModManager().isModEnabled("lunalib")) {
+                Double d = BALuna.dblOf("IndEvo", "IndEvo_Artillery_mortar_explosionSize");
+                if (d != null && d > 0d && d < 5000d) return d.floatValue();
+            }
+        } catch (Throwable x) { /* no setting */ }
+        return SHELL_BLAST;
     }
 
     /**
@@ -155,7 +214,7 @@ final class BAObstacles {
             if (p == null || p instanceof HyperspaceTerrainPlugin || p instanceof SlipstreamTerrainPlugin2
                     || p instanceof PulsarBeamTerrainPlugin) continue;
             boolean careful = p.hasAIFlag(TerrainAIFlags.AVOID_VERY_CAREFULLY);
-            if (!careful && !p.hasAIFlag(TerrainAIFlags.CR_DRAIN)) continue;
+            if (!careful && !drains(p, fleet)) continue;
             Vector2f c = terrain.getLocation();
             float r = effectRadius(p, c, q);
             if (r <= 0f) continue;
@@ -174,10 +233,24 @@ final class BAObstacles {
         return best;
     }
 
-    /** Terrain that hits fleets unless they move slowly: asteroid belts and fields (DANGEROUS_UNLESS_GO_SLOW). */
-    static boolean slowTerrain(CampaignTerrainPlugin p) {
-        return p != null && !(p instanceof HyperspaceTerrainPlugin) && !(p instanceof SlipstreamTerrainPlugin2)
-                && p.hasAIFlag(TerrainAIFlags.DANGEROUS_UNLESS_GO_SLOW);
+    /**
+     * Terrain that drains CR like a star corona: the CR_DRAIN flag, also for this fleet only, or any corona kind (other
+     * mods' corona-like terrain, such as Industrial Evolution's radioactive fields, may report no flag).
+     */
+    static boolean drains(CampaignTerrainPlugin p, CampaignFleetAPI fleet) {
+        return p instanceof StarCoronaTerrainPlugin || p.hasAIFlag(TerrainAIFlags.CR_DRAIN) || p.hasAIFlag(TerrainAIFlags.CR_DRAIN, fleet);
+    }
+
+    /**
+     * Terrain that hits fleets unless they move slowly (DANGEROUS_UNLESS_GO_SLOW): asteroid belts and fields, and terrain
+     * that reports it for this fleet only, such as Industrial Evolution's minefields (not for their own faction's friends).
+     * rocksOff: Enhanced Sustained Burn is on and stops asteroid impacts, so only the fleet-only kind counts.
+     */
+    static boolean slowTerrain(CampaignTerrainPlugin p, CampaignFleetAPI fleet, boolean rocksOff) {
+        if (p == null || p instanceof HyperspaceTerrainPlugin || p instanceof SlipstreamTerrainPlugin2) return false;
+        boolean all = p.hasAIFlag(TerrainAIFlags.DANGEROUS_UNLESS_GO_SLOW);
+        if (all) return !rocksOff;
+        return p.hasAIFlag(TerrainAIFlags.DANGEROUS_UNLESS_GO_SLOW, fleet);
     }
 
     /**
@@ -188,10 +261,11 @@ final class BAObstacles {
         Vector2f q = new Vector2f();
         float r = fleet.getRadius();
         look = Math.min(look, MAX_LOOK);
+        boolean rocksOff = BAAbilities.noAsteroidImpacts(fleet);
         for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
           try {
             CampaignTerrainPlugin p = terrain.getPlugin();
-            if (!slowTerrain(p)) continue;
+            if (!slowTerrain(p, fleet, rocksOff)) continue;
             for (float d = 0f; d <= look; d += 100f) {
                 q.set(px + dx * d, py + dy * d);
                 if (p.containsPoint(q, r)) return true;
