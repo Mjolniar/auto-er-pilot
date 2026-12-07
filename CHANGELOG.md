@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.35
+- Gate routes: Planned with the Janus Device in cargo, as the game's gate dialog allows. Fixed no gate routes after At the Gates until the device was used.
+- Wormholes: With "Wait out pulsar beams at jump points" on, the fleet waits at the entry terminus while the exit is in a pulsar beam. After 10 days it goes through.
+
 ## 0.1.34
 - Slipstreams: While riding a stream, stronger hostile fleets are checked along the stream ahead. Fixed the fleet leaving a stream for a fleet near the straight line to the target.
 - Reverse Polarity: If the player turns it off, the steering leaves it off until the next target.

@@ -217,6 +217,11 @@ public final class BAGates {
                 if (!near(fleet, entry()) || ui.isFollowingDirectCommand()) { waited = 0f; return; }
                 SectorEntityToken it = fleet.getInteractionTarget();
                 if (it != entry() && it != null) { waited = 0f; return; }
+                // a wormhole exit in a pulsar beam: wait like at a jump point (BAJumpWait); the arrival dialog still works
+                if (wormhole && BASettings.jumpPulsarWait && exit() != null && BAJumpWait.inBeam(exit(), fleet.getRadius())) {
+                    waited = 0f;
+                    return;
+                }
                 waited += amount;
                 if (waited < ARRIVAL_WAIT || ui.isShowingDialog()) return;
                 waited = 0f;
@@ -611,10 +616,14 @@ public final class BAGates {
         return best;
     }
 
-    /** The game offers "Travel through the Gate": the Janus Device works ($gatesActive) and the player may use gates. */
+    /**
+     * The game offers "Travel through the Gate": the Janus Device works ($gatesActive) and the player may use gates (the
+     * game's own test: the flag, or the Janus Device in cargo).
+     */
     static boolean gameGatesOpen() {
         MemoryAPI g = Global.getSector().getMemoryWithoutUpdate();
-        return g.getBoolean(GateEntityPlugin.GATES_ACTIVE) && g.getBoolean(GateEntityPlugin.PLAYER_CAN_USE_GATES);
+        return g.getBoolean(GateEntityPlugin.GATES_ACTIVE) && Global.getSector().getPlayerFleet() != null
+                && GateEntityPlugin.canUseGates();
     }
 
     /** AoTD Vaults of Knowledge is on, the setting allows it and a player colony has a Bifrost Control Center. */
