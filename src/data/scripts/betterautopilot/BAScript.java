@@ -406,7 +406,9 @@ public class BAScript implements EveryFrameScript {
         inStreamNow = inStream;
 
         // storms: slow down inside or ahead of storming and signaling cells (in slipstreams the game keeps storms off)
-        if (h != null && BASettings.storms) {
+        // Random Assortment of Things' storms (Abyssal Depths): its own storm cells, slow-down only
+        boolean ratStorms = in == null && BASettings.storms && BAStorms.ratOn();
+        if ((h != null || ratStorms) && BASettings.storms) {
             float dx, dy;
             if (speed > 20f) { dx = v.x / speed; dy = v.y / speed; }
             else {
@@ -417,7 +419,12 @@ public class BAScript implements EveryFrameScript {
             // braking distance from full speed, also while already slow, so the fleet stays slow until the storm is that far off
             float slowV = Misc.getSpeedForBurnLevel(Misc.getGoSlowBurnLevel(fleet));
             float look = BAGeom.brakeDistance(Math.max(speed, vf), slowV, brake) + fleet.getRadius() + 200f;
-            if (BAStorms.ahead(h, px, py, dx, dy, look, fleet.getRadius() + 100f) >= 0f) { slow = true; slowText = "storm: moving slowly"; why = slowText; }
+            if ((h != null && BAStorms.ahead(h, px, py, dx, dy, look, fleet.getRadius() + 100f) >= 0f)
+                    || (ratStorms && BAStorms.ratAhead(loc, px, py, dx, dy, look, fleet.getRadius() + 100f) >= 0f)) {
+                slow = true;
+                slowText = "storm: moving slowly";
+                why = slowText;
+            }
         }
         // asteroids and minefields; Enhanced Sustained Burn (SEEKER) stops asteroid impacts while it is on (BAObstacles.slowTerrain)
         boolean rocks = !hyper && BASettings.asteroidsSlow;

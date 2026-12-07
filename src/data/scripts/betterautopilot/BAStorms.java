@@ -1,14 +1,21 @@
 package data.scripts.betterautopilot;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignTerrainAPI;
+import com.fs.starfarer.api.campaign.CampaignTerrainPlugin;
 import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
 import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin.CellStateTracker;
 import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.util.vector.Vector2f;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -30,6 +37,75 @@ final class BAStorms {
     }
 
     static boolean active(CellStateTracker c) { return c != null && (c.isStorming() || c.isSignaling()); }
+
+    /**
+     * Random Assortment of Things' storm terrain (the Abyssal Depths fogs and the abyss part of hyperspace): RAT's own copy
+     * of the game's storm cells, read through method handles. Slow-down only, no detour.
+     */
+    static final String RAT_MOD = "assortment_of_things",
+            RAT_STORMS = "assortment_of_things.abyss.terrain.terrain_copy.OldHyperspaceTerrainPlugin";
+    private static Class<?> ratClass;
+    private static MethodHandle ratCellAt, ratStorming, ratSignaling;
+    private static boolean ratResolved;
+    private static LocationAPI ratLoc;
+    private static final List<CampaignTerrainPlugin> ratHere = new ArrayList<CampaignTerrainPlugin>();
+
+    /** RAT is on and its storm cells can be read. */
+    static boolean ratOn() {
+        if (!ratResolved) {
+            ratResolved = true;
+            try {
+                if (Global.getSettings().getModManager().isModEnabled(RAT_MOD)) {
+                    ClassLoader cl = Global.getSettings().getScriptClassLoader();
+                    Class<?> c = Class.forName(RAT_STORMS, false, cl), cell = Class.forName(RAT_STORMS + "$CellStateTracker", false, cl);
+                    MethodHandles.Lookup lk = MethodHandles.publicLookup();
+                    ratCellAt = lk.findVirtual(c, "getCellAt", MethodType.methodType(cell, Vector2f.class, float.class));
+                    ratStorming = lk.findVirtual(cell, "isStorming", MethodType.methodType(boolean.class));
+                    ratSignaling = lk.findVirtual(cell, "isSignaling", MethodType.methodType(boolean.class));
+                    ratClass = c;
+                }
+            } catch (Throwable t) {
+                ratClass = null;
+                BAScript.LOG.warn("Auto-er Pilot: Random Assortment of Things storms could not be read; no slow-down for them", t);
+            }
+        }
+        return ratClass != null;
+    }
+
+    /** Distance along the ray (unit dx, dy) to the first point in an active RAT storm cell within r; -1 when none. */
+    static float ratAhead(LocationAPI loc, float px, float py, float dx, float dy, float maxDist, float r) {
+        if (!ratOn() || loc == null) return -1f;
+        if (loc != ratLoc) {   // the location's RAT storm terrain, looked up again in a new location
+            ratLoc = loc;
+            ratHere.clear();
+            for (CampaignTerrainAPI t : loc.getTerrainCopy()) {
+                CampaignTerrainPlugin p = t.getPlugin();
+                if (p != null && ratClass.isInstance(p)) ratHere.add(p);
+            }
+        }
+        if (ratHere.isEmpty()) return -1f;
+        Vector2f q = new Vector2f();
+        maxDist = Math.min(maxDist, BAObstacles.MAX_LOOK);
+        try {
+            for (float d = 0f; d <= maxDist; d += 100f) {
+                q.set(px + dx * d, py + dy * d);
+                for (CampaignTerrainPlugin p : ratHere) {
+                    Object c = ratCellAt.invoke(p, q, r);
+                    if (c != null && ((boolean) ratStorming.invoke(c) || (boolean) ratSignaling.invoke(c))) return d;
+                }
+            }
+        } catch (Throwable t) {
+            ratClass = null;
+            BAScript.LOG.warn("Auto-er Pilot: Random Assortment of Things storms could not be read; no slow-down for them", t);
+        }
+        return -1f;
+    }
+
+    /** Forgets the location kept by ratAhead (a new game or save: its terrain is gone). */
+    static void ratForget() {
+        ratLoc = null;
+        ratHere.clear();
+    }
 
     /** Distance along the ray (unit dx, dy) to the first point whose cells within r are active; -1 when none. */
     static float ahead(HyperspaceTerrainPlugin h, float px, float py, float dx, float dy, float maxDist, float r) {

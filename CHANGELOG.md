@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.36
+- Random Assortment of Things: Slows down in and ahead of storming and signaling cells of the Abyssal Depths storms, under "Slow down in storms". No detour around them.
+
 ## 0.1.35
 - Gate routes: Planned with the Janus Device in cargo, as the game's gate dialog allows. Fixed no gate routes after At the Gates until the device was used.
 - Wormholes: With "Wait out pulsar beams at jump points" on, the fleet waits at the entry terminus while the exit is in a pulsar beam. After 10 days it goes through.

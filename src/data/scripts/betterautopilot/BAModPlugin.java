@@ -23,6 +23,7 @@ public class BAModPlugin extends BaseModPlugin {
             BASettings.load(false);
         }
         BASlip.chosen = null;
+        BAStorms.ratForget();
         BAGates.load();
         try {
             Global.getSector().unregisterPlugin(BACampaignPlugin.ID);
