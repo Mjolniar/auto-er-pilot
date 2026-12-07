@@ -85,6 +85,9 @@ final class BAJumpWait {
         return false;
     }
 
+    /** The player took over: a wait (and its 10 days) starts over next time. */
+    void clear() { reset(null); }
+
     private void reset(SectorEntityToken step) {
         jp = step;
         waiting = false;

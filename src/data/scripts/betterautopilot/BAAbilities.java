@@ -82,6 +82,8 @@ final class BAAbilities {
 
     /** sbPlayerOff: the player turned Sustained Burn off during this target; sbOnHere/sbOffHere: switched here. */
     private boolean sbWas, sbPlayerOff, sbOnHere, sbOffHere;
+    /** rpPlayerOff: the player turned Reverse Polarity off during this target; rpOnHere/rpOffHere: switched here. */
+    private boolean rpWas, rpPlayerOff, rpOnHere, rpOffHere;
     /** sbOff turned Sustained Burn off for a slipstream: it goes back on later even with the setting off. */
     private boolean sbRestore;
     private float sbRetryIn;
@@ -165,26 +167,43 @@ final class BAAbilities {
             fleet.getMemoryWithoutUpdate().unset(RP_MINE);
             rpMine = false;
         }
+        boolean rpOnNow = rp != null && rp.isActive();
+        if (rpWas && !rpOnNow && !rpOffHere && now - inputAt < INPUT_WINDOW_NS) {
+            if (!rpPlayerOff) BAScript.LOG.info("Auto-er Pilot: Reverse Polarity turned off by the player; left off for this target");
+            rpPlayerOff = true;
+        }
+        if (!rpWas && rpOnNow && !rpOnHere) rpPlayerOff = false;   // the player turned it on
+        rpOnHere = false;
+        rpOffHere = false;
+        rpWas = rpOnNow;
     }
+
+    /** The player turned Reverse Polarity off during this target: the steering leaves it alone. */
+    boolean rpPlayerOff() { return rpPlayerOff; }
 
     /** A key (not Shift, Ctrl, Alt or Space) or mouse button was pressed within ns nanoseconds. */
     boolean inputWithin(long ns) { return System.nanoTime() - inputAt < ns; }
 
-    /**
-     * A new target: a turn-off by the player applies to one target only, and Sustained Burn turned off for a slipstream of
-     * the last target is not turned back on for this one with the setting off.
-     */
+    /** A new step: Sustained Burn turned off for a slipstream of the last one is not turned back on with the setting off. */
     void newTarget(CampaignFleetAPI fleet, SectorEntityToken step) {
         sbRestore = false;
-        target = step;
-        // the player's turn-off for this target, from before a save and load
-        MemoryAPI m = fleet.getMemoryWithoutUpdate();
-        Object off = m.get(SB_OFF_FOR);
-        sbPlayerOff = off != null && off == step;
-        if (off != null && off != step) m.unset(SB_OFF_FOR);
     }
 
-    /** The target the fleet flies itself to (set by newTarget). */
+    /**
+     * A new trip (key: where a laid-in course ends, or the clicked target): the player's turn-offs of Sustained Burn and
+     * Reverse Polarity apply to one trip, all steps of a course included.
+     */
+    void newKey(CampaignFleetAPI fleet, SectorEntityToken key) {
+        target = key;
+        rpPlayerOff = false;
+        // the player's turn-off for this trip, from before a save and load
+        MemoryAPI m = fleet.getMemoryWithoutUpdate();
+        Object off = m.get(SB_OFF_FOR);
+        sbPlayerOff = off != null && off == key;
+        if (off != null && off != key) m.unset(SB_OFF_FOR);
+    }
+
+    /** The trip the fleet flies itself on (set by newKey). */
     private SectorEntityToken target;
     /** Player fleet memory: the target the player turned Sustained Burn off for. */
     static final String SB_OFF_FOR = "$better_autopilot_sbOffFor";
@@ -306,7 +325,8 @@ final class BAAbilities {
     }
 
     void rpOn(AbilityPlugin rp, String why) {
-        if (rp == null || rp.isActive()) return;
+        if (rp == null || rp.isActive() || rpPlayerOff) return;
+        rpOnHere = true;
         rp.activate();
         if (rp.isActive()) {
             rpMine = true;
@@ -317,6 +337,7 @@ final class BAAbilities {
 
     void rpOff(AbilityPlugin rp, String why) {
         if (rp == null || !rp.isActive() || !rpMine) return;
+        rpOffHere = true;
         rp.deactivate();
         if (!rp.isActive()) {
             rpMine = false;

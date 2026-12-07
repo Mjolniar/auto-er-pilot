@@ -50,6 +50,13 @@ final class BASlip {
         return null;
     }
 
+    /** The stream's centre dist units downstream from d (upstream with Reverse Polarity), within the stream; null if none. */
+    static float[] pointAhead(SlipstreamTerrainPlugin2 s, float d, boolean reverse, float dist) {
+        float dd = Math.max(0f, Math.min(s.getTotalLength(), reverse ? d - dist : d + dist));
+        Vector2f q = s.getPointAt(dd, 0f);
+        return q == null ? null : new float[] {q.x, q.y};
+    }
+
     /** Unit flow direction at distance d, or null near the ends. Reverse polarity flows the other way. */
     static float[] flow(SlipstreamTerrainPlugin2 s, float d, boolean reverse) {
         Vector2f a = s.getPointAt(d, 0f), b = s.getPointAt(reverse ? d - 1f : d + 1f, 0f);

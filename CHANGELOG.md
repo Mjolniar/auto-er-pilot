@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.34
+- Slipstreams: While riding a stream, stronger hostile fleets are checked along the stream ahead. Fixed the fleet leaving a stream for a fleet near the straight line to the target.
+- Reverse Polarity: If the player turns it off, the steering leaves it off until the next target.
+- Sustained Burn: The player's turn-off lasts the whole laid-in course. Fixed it coming back on after each jump.
+- Jump points: The pulsar beam wait starts over after the player takes control. Fixed an old wait making the fleet give up at once.
+- Slipstreams: Fixed the drift correction after a crossing being applied twice.
+- Storms: Fixed a held storm slow-down cutting a slipstream's push for up to 1 second.
+- Slipstreams: Reverse Polarity mid-switch counts as usable. Fixed a crossing being planned while it switches off.
+
 ## 0.1.33
 - Industrial Evolution: Slows down in minefields under "Slow down in asteroid belts and fields". Mines friendly to the player are left out. Enhanced Sustained Burn does not skip them.
 - Industrial Evolution: Radiation fields are steered around like star coronas.

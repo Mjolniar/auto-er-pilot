@@ -32,7 +32,7 @@ public class BAScript implements EveryFrameScript {
     static final float PLAN_EVERY = 0.15f, STEP = 300f, EXIT_WINDOW = 8f, STATUS_EVERY = 10f;
 
     private float planIn = 0f;
-    private SectorEntityToken lastStep;
+    private SectorEntityToken lastStep, lastKey;
     private boolean slow, override;
     /** Go Dark holds the fleet slow this frame (the steering goes on at slow speed). */
     private boolean darkSlow;
@@ -96,6 +96,8 @@ public class BAScript implements EveryFrameScript {
     private SlipstreamTerrainPlugin2 leftStream;
     /** Riding with Sustained Burn: the fleet's course within this many degrees of the flow, inside this share of the half width. */
     static final float RIDE_SB_ANGLE = 30f, RIDE_SB_SIDE = 0.6f;
+    /** While riding a stream, fleets are looked for on the way along it this far ahead (where the stream takes the fleet). */
+    static final float RIDE_LOOK = 3000f;
     /** A stronger hostile fleet that can reach the fleet within this many seconds keeps Sustained Burn off. */
     static final float FLEE_SECONDS = 8f;
     /** Seconds a storm or asteroid slow-down is kept after its last trigger, so it does not flicker on and off. */
@@ -224,6 +226,13 @@ public class BAScript implements EveryFrameScript {
             if (BASettings.debug) LOG.info("Auto-er Pilot: target " + step.getName()
                     + (ui.isFollowingDirectCommand() ? " (clicked)" : " (course)"));
         }
+        // the trip: where a laid-in course ends, or the clicked target
+        SectorEntityToken course = ui.getUltimateCourseTarget();
+        SectorEntityToken key = course != null && !ui.isFollowingDirectCommand() ? course : step;
+        if (key != lastKey) {
+            lastKey = key;
+            abilities.newKey(fleet, key);
+        }
         if (slipExitLeft > 0f) slipExitLeft -= amount;
         planIn -= amount;
         if (planIn <= 0f) {
@@ -327,6 +336,7 @@ public class BAScript implements EveryFrameScript {
         entering = null;
         stickyKey = null;
         stickySide = 0;
+        jumpWait.clear();
         note(why);
     }
 
@@ -375,11 +385,12 @@ public class BAScript implements EveryFrameScript {
         List<SlipstreamTerrainPlugin2> streams = hyper && (BASettings.slipUse || BASettings.slipExit || BASettings.slipAvoid)
                 ? BASlip.streams(loc) : Collections.<SlipstreamTerrainPlugin2>emptyList();
         BASlip.Pos in = streams.isEmpty() ? null : BASlip.inside(streams, p);
-        AbilityPlugin rp = hyper && BASettings.slipUse ? BAAbilities.reversePolarity(fleet) : null;
+        // left out while the player has turned it off for this trip
+        AbilityPlugin rp = hyper && BASettings.slipUse && !abilities.rpPlayerOff() ? BAAbilities.reversePolarity(fleet) : null;
         boolean rev = Misc.isReversePolarity(fleet) || (rp != null && rp.isActive());
         boolean wantRev = false;
         // no usable Reverse Polarity (not owned, setting off, cooldown, fuel): wrong-way streams are kept out of or crossed
-        boolean noRp = rp == null || !(rp.isActive() || rp.isUsable());
+        boolean noRp = rp == null || !(rp.isActive() || rp.isUsable() || BAGeom.midSwitch(rp.getProgressFraction()));   // mid-switch counts as usable
         BAGeom.Circle slipCircle = null;
         boolean crossing = false;
         slipBusy = false;
@@ -503,7 +514,12 @@ public class BAScript implements EveryFrameScript {
                         } else skipped = " (Reverse Polarity skipped: a ship's CR is below its cost, or fuel is short)";
                     }
                 }
-                if (leave == null) { riding = true; why = rev ? "slipstream: riding with Reverse Polarity" : "slipstream: riding"; }
+                if (leave == null) {
+                    riding = true;
+                    why = rev ? "slipstream: riding with Reverse Polarity" : "slipstream: riding";
+                    float[] ahead = BASlip.pointAhead(in.s, in.along, rev, RIDE_LOOK);
+                    if (ahead != null) { bx = ahead[0]; by = ahead[1]; }
+                }
                 else {
                     bx = leave[0];
                     by = leave[1];
@@ -653,7 +669,7 @@ public class BAScript implements EveryFrameScript {
         }
 
         // after a slipstream: point the acceleration at the speed error, so the sideways speed goes first
-        if (in == null && slipExitLeft > 0f) {
+        if (in == null && slipExitLeft > 0f && !crossing) {
             float l = Math.max(1f, BAGeom.dist(px, py, wx, wy));
             float wantX = (wx - px) / l * vf, wantY = (wy - py) / l * vf;
             if (BAGeom.angleBetween(v.x, v.y, wantX, wantY) > 8f || speed > vf * 1.05f) {
@@ -667,6 +683,7 @@ public class BAScript implements EveryFrameScript {
         override = steer;
         aimX = wx;
         aimY = wy;
+        if (in != null) slowHold = 0f;   // no held slow-down inside a stream (go-slow cuts its push)
         note(holdSlow(why, slowText));
     }
 
