@@ -217,7 +217,7 @@ public final class BAGates {
                 // no dialog after ARRIVAL_WAIT: open it here. At the gate with no interaction target after ARRIVAL_WAIT: a
                 // dialog at the gate closed without the transit (another dialog, or the player left it), so the route ends
                 // and the course to the target is laid in.
-                if (!near(fleet, entry()) || ui.isFollowingDirectCommand()) { waited = 0f; return; }
+                if (!near(fleet, entry()) || ui.isFollowingDirectCommand()) { waited = 0f; beamSince = 0L; return; }
                 SectorEntityToken it = fleet.getInteractionTarget();
                 if (it != entry() && it != null) { waited = 0f; return; }
                 // a wormhole exit in a pulsar beam: wait like at a jump point (BAJumpWait); the arrival dialog still works
@@ -227,7 +227,7 @@ public final class BAGates {
                         waited = 0f;
                         return;
                     }
-                }
+                } else beamSince = 0L;   // the beam has passed: a later wait starts its own 10 days
                 waited += amount;
                 if (waited < ARRIVAL_WAIT || ui.isShowingDialog()) return;
                 waited = 0f;

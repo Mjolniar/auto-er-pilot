@@ -203,14 +203,15 @@ final class BAAbilities {
      * (course, routeGoal) is kept through a detour to a clicked target.
      */
     void newKey(CampaignFleetAPI fleet, SectorEntityToken key, SectorEntityToken course, SectorEntityToken routeGoal) {
-        target = key;
+        // turn-offs are kept with the laid-in course or gate route while there is one, detours included
+        target = routeGoal != null ? routeGoal : course != null ? course : key;
         // the player's turn-offs for this trip, from before a save and load
         MemoryAPI m = fleet.getMemoryWithoutUpdate();
         Object off = m.get(SB_OFF_FOR);
-        sbPlayerOff = off != null && off == key;
+        sbPlayerOff = off != null && (off == key || off == course || off == routeGoal);
         if (off != null && off != key && off != course && off != routeGoal) m.unset(SB_OFF_FOR);
         Object rpOff = m.get(RP_OFF_FOR);
-        rpPlayerOff = rpOff != null && rpOff == key;
+        rpPlayerOff = rpOff != null && (rpOff == key || rpOff == course || rpOff == routeGoal);
         if (rpOff != null && rpOff != key && rpOff != course && rpOff != routeGoal) m.unset(RP_OFF_FOR);
     }
 

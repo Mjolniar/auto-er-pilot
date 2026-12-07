@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.43
+- Sustained Burn, Reverse Polarity: A turn-off for a laid-in course also holds on a detour to a clicked target. Fixed Sustained Burn being turned on for the detour and staying on for the rest of the course.
+- Sustained Burn, Reverse Polarity: A click on a jump point is checked against the course's current route each time.
+- Slipstreams: The point ahead moves past every fleet circle over it, also on a bending stream.
+- Pulsar wait: A new wait at a wormhole terminus gets its own 10 days after the beam passes or the player flies off.
+
 ## 0.1.42
 - Slipstreams: While riding, a hostile fleet sitting on the stream about 3000 units ahead is no longer skipped by the route.
 - Sustained Burn: A turn-off by the game while a dialog is open or in a battle is no longer taken as the player's.

@@ -34,7 +34,7 @@ public class BAScript implements EveryFrameScript {
     private float planIn = 0f;
     private SectorEntityToken lastStep, lastKey;
     /** The last onCourse() check: the clicked step, the course at the time, and the answer. */
-    private SectorEntityToken ocStep, ocCourse;
+    private SectorEntityToken ocStep, ocCourse, ocCur;
     private boolean ocOn;
     private boolean slow, override;
     /** Go Dark holds the fleet slow this frame (the steering goes on at slow speed). */
@@ -234,10 +234,15 @@ public class BAScript implements EveryFrameScript {
         SectorEntityToken trip = routeGoal != null ? routeGoal : course;
         boolean direct = ui.isFollowingDirectCommand();
         // a click on the course's own next step (such as its jump point) stays on the trip
-        if (direct && trip != null && (step != ocStep || course != ocCourse)) {
-            ocStep = step;
-            ocCourse = course;
-            ocOn = onCourse(ui, step);
+        if (!direct || trip == null) ocStep = null;
+        else {
+            SectorEntityToken cur = ui.getCurrentCourseTarget();
+            if (step != ocStep || course != ocCourse || cur != ocCur) {
+                ocStep = step;
+                ocCourse = course;
+                ocCur = cur;
+                ocOn = onCourse(ui, step);
+            }
         }
         SectorEntityToken key = trip == null || direct && !(step == ocStep && ocOn) ? step : trip;
         if (key != lastKey) {
@@ -657,13 +662,17 @@ public class BAScript implements EveryFrameScript {
         // riding: the route skips a circle over its end point, so the point ahead moves on down the stream past it
         if (riding && in != null) {
             float look = RIDE_LOOK;
-            for (BAGeom.Circle c : circles) {
-                float dc = BAGeom.dist(px, py, c.x, c.y);
-                if (dc > c.r && BAGeom.dist(bx, by, c.x, c.y) <= c.r) look = Math.max(look, dc + c.r + STEP);
-            }
-            if (look > RIDE_LOOK) {
+            for (int pass = 0; pass < 4; pass++) {
+                BAGeom.Circle over = null;
+                for (BAGeom.Circle c : circles) {
+                    if (BAGeom.dist(px, py, c.x, c.y) > c.r && BAGeom.dist(bx, by, c.x, c.y) <= c.r) { over = c; break; }
+                }
+                if (over == null) break;
+                look += 2f * over.r + STEP;   // along the stream: at least the circle's width further on
                 float[] ahead = BASlip.pointAhead(in.s, in.along, rev, look);
-                if (ahead != null) { bx = ahead[0]; by = ahead[1]; }
+                if (ahead == null) break;
+                bx = ahead[0];
+                by = ahead[1];
             }
         }
         circles = BAGeom.merge(circles, px, py, bx, by);
