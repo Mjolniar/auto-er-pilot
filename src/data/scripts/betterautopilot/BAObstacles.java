@@ -111,6 +111,14 @@ final class BAObstacles {
         }
     }
 
+    /** On load: IndEvo's shells are read again (after an error turned it off for the last save). */
+    static void shellsReset() {
+        indEvo = null;
+        shellBad = false;
+        shellTarget = null;
+        shellClass = null;
+    }
+
     /** IndEvo's mortar blast radius from its LunaLib setting, else SHELL_BLAST. */
     static float shellBlast() {
         try {

@@ -47,8 +47,6 @@ final class BAStorms {
     private static Class<?> ratClass;
     private static MethodHandle ratCellAt, ratStorming, ratSignaling;
     private static boolean ratResolved;
-    private static LocationAPI ratLoc;
-    private static final List<CampaignTerrainPlugin> ratHere = new ArrayList<CampaignTerrainPlugin>();
 
     /** RAT is on and its storm cells can be read. */
     static boolean ratOn() {
@@ -75,13 +73,11 @@ final class BAStorms {
     /** Distance along the ray (unit dx, dy) to the first point in an active RAT storm cell within r; -1 when none. */
     static float ratAhead(LocationAPI loc, float px, float py, float dx, float dy, float maxDist, float r) {
         if (!ratOn() || loc == null) return -1f;
-        if (loc != ratLoc) {   // the location's RAT storm terrain, looked up again in a new location
-            ratLoc = loc;
-            ratHere.clear();
-            for (CampaignTerrainAPI t : loc.getTerrainCopy()) {
-                CampaignTerrainPlugin p = t.getPlugin();
-                if (p != null && ratClass.isInstance(p)) ratHere.add(p);
-            }
+        // the location's RAT storm terrain (looked up each plan: nothing of a save is kept in static fields)
+        List<CampaignTerrainPlugin> ratHere = new ArrayList<CampaignTerrainPlugin>();
+        for (CampaignTerrainAPI t : loc.getTerrainCopy()) {
+            CampaignTerrainPlugin p = t.getPlugin();
+            if (p != null && ratClass.isInstance(p)) ratHere.add(p);
         }
         if (ratHere.isEmpty()) return -1f;
         Vector2f q = new Vector2f();
@@ -101,10 +97,10 @@ final class BAStorms {
         return -1f;
     }
 
-    /** Forgets the location kept by ratAhead (a new game or save: its terrain is gone). */
+    /** On load: RAT's classes are looked up again (after an error turned the slow-down off for the last save). */
     static void ratForget() {
-        ratLoc = null;
-        ratHere.clear();
+        ratResolved = false;
+        ratClass = null;
     }
 
     /** Distance along the ray (unit dx, dy) to the first point whose cells within r are active; -1 when none. */

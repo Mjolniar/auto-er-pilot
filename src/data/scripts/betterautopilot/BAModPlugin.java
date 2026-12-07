@@ -24,6 +24,7 @@ public class BAModPlugin extends BaseModPlugin {
         }
         BASlip.chosen = null;
         BAStorms.ratForget();
+        BAObstacles.shellsReset();
         BAGates.load();
         try {
             Global.getSector().unregisterPlugin(BACampaignPlugin.ID);

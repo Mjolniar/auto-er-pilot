@@ -168,11 +168,17 @@ final class BAAbilities {
             rpMine = false;
         }
         boolean rpOnNow = rp != null && rp.isActive();
-        if (rpWas && !rpOnNow && !rpOffHere && now - inputAt < INPUT_WINDOW_NS) {
+        if (rpWas && !rpOnNow && !rpOffHere && rp != null && fleet.isInHyperspace() && !otherActive(fleet, rp)
+                && now - inputAt < INPUT_WINDOW_NS) {
             if (!rpPlayerOff) BAScript.LOG.info("Auto-er Pilot: Reverse Polarity turned off by the player; left off for this target");
             rpPlayerOff = true;
+            // kept with the trip in the fleet's memory, so a save and load keeps it off (not for a fleet target)
+            if (target != null && !(target instanceof CampaignFleetAPI)) fleet.getMemoryWithoutUpdate().set(RP_OFF_FOR, target);
         }
-        if (!rpWas && rpOnNow && !rpOnHere) rpPlayerOff = false;   // the player turned it on
+        if (!rpWas && rpOnNow && !rpOnHere) {   // the player turned it on
+            rpPlayerOff = false;
+            fleet.getMemoryWithoutUpdate().unset(RP_OFF_FOR);
+        }
         rpOnHere = false;
         rpOffHere = false;
         rpWas = rpOnNow;
@@ -195,18 +201,22 @@ final class BAAbilities {
      */
     void newKey(CampaignFleetAPI fleet, SectorEntityToken key) {
         target = key;
-        rpPlayerOff = false;
-        // the player's turn-off for this trip, from before a save and load
+        // the player's turn-offs for this trip, from before a save and load
         MemoryAPI m = fleet.getMemoryWithoutUpdate();
         Object off = m.get(SB_OFF_FOR);
         sbPlayerOff = off != null && off == key;
         if (off != null && off != key) m.unset(SB_OFF_FOR);
+        Object rpOff = m.get(RP_OFF_FOR);
+        rpPlayerOff = rpOff != null && rpOff == key;
+        if (rpOff != null && rpOff != key) m.unset(RP_OFF_FOR);
     }
 
     /** The trip the fleet flies itself on (set by newKey). */
     private SectorEntityToken target;
     /** Player fleet memory: the target the player turned Sustained Burn off for. */
     static final String SB_OFF_FOR = "$better_autopilot_sbOffFor";
+    /** Player fleet memory: the trip the player turned Reverse Polarity off for. */
+    static final String RP_OFF_FOR = "$better_autopilot_rpOffFor";
 
     /**
      * The id of an active or winding-up ability with the slow-down tag, or null. Any other such ability comes before Go

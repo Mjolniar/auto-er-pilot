@@ -31,8 +31,13 @@ final class BAJumpWait {
         if (step != jp) reset(step);
         if (gaveUp) return null;
         JumpPointAPI p = (JumpPointAPI) step;
-        if (p.getDestinations() == null || p.getDestinations().size() != 1 || p.getDestinations().get(0) == null) return null;
-        SectorEntityToken exit = p.getDestinations().get(0).getDestination();
+        SectorEntityToken exit;
+        // a wormhole terminus on a gate route: the route's exit (termini link to every other one)
+        if (BAGates.wormhole && step == BAGates.entry() && BAGates.exit() != null) exit = BAGates.exit();
+        else {
+            if (p.getDestinations() == null || p.getDestinations().size() != 1 || p.getDestinations().get(0) == null) return null;
+            exit = p.getDestinations().get(0).getDestination();
+        }
         if (exit == null || exit.getContainingLocation() == null || exit.getContainingLocation().isHyperspace()) return null;
         Vector2f fl = fleet.getLocation(), jl = step.getLocation();
         float d = BAGeom.dist(fl.x, fl.y, jl.x, jl.y);

@@ -227,8 +227,8 @@ public class BAScript implements EveryFrameScript {
                     + (ui.isFollowingDirectCommand() ? " (clicked)" : " (course)"));
         }
         // the trip: where a laid-in course ends, or the clicked target
-        SectorEntityToken course = ui.getUltimateCourseTarget();
-        SectorEntityToken key = course != null && !ui.isFollowingDirectCommand() ? course : step;
+        SectorEntityToken course = ui.getUltimateCourseTarget(), routeGoal = BAGates.goal();
+        SectorEntityToken key = ui.isFollowingDirectCommand() ? step : routeGoal != null ? routeGoal : course != null ? course : step;
         if (key != lastKey) {
             lastKey = key;
             abilities.newKey(fleet, key);

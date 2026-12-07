@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.37
+- Wormholes: The pulsar beam wait works at a terminus with links to several others. Fixed the fleet going through into the beam on arrival.
+- Reverse Polarity: The player's turn-off is kept across save and load. It counts only in hyperspace, when no other ability turned it off.
+- Gate routes: The player's Sustained Burn and Reverse Polarity turn-offs last the whole gate route to the target.
+- Random Assortment of Things: Fixed the storm check keeping the last save's terrain in memory after loading another save.
+- Industrial Evolution, Random Assortment of Things: Shell and storm reading start over on each load after an error.
+- README: Colonies are listed among the default targets.
+
 ## 0.1.36
 - Random Assortment of Things: Slows down in and ahead of storming and signaling cells of the Abyssal Depths storms, under "Slow down in storms". No detour around them.
 
