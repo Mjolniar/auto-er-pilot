@@ -94,10 +94,12 @@ final class BAObstacles {
      * full speed than to cross slowly: a circle around the ring's outer edge, plus the fleet's radius and 100 units, for the
      * route. A ring the fleet is inside counts too: the route then heads out of it. Left out: rings that hold the goal, and
      * rings the fleet is inside the hole of (a crossing is needed anyway). vf, slowV: travel speed and go-slow speed. The
-     * way around has to be at least ROCKS_GAIN quicker, so the choice does not flip as the fleet moves.
+     * way around has to be at least ROCKS_GAIN quicker to start. A ring the route already goes around (sticky) is kept until
+     * the way around is that much slower or the straight way clears it, so the fleet does not cut the last corner through
+     * the ring's edge.
      */
     static void rockDetours(LocationAPI loc, CampaignFleetAPI fleet, float px, float py, float gx, float gy, float vf, float slowV,
-                            List<BAGeom.Circle> out) {
+                            Object sticky, List<BAGeom.Circle> out) {
         float leg = BAGeom.dist(px, py, gx, gy);
         if (leg < 1f) return;
         boolean rocksOff = BAAbilities.noAsteroidImpacts(fleet);
@@ -130,7 +132,8 @@ final class BAObstacles {
                 float on = w != null ? w[2] : BAGeom.dist(wx, wy, gx, gy);
                 around = Math.max(0f, outer - dP) / slowV + (m + on) / vf;
             }
-            if (around < through * (1f - ROCKS_GAIN)) out.add(new BAGeom.Circle(c.x, c.y, rr, terrain, "rocks"));
+            float gain = terrain == sticky ? -ROCKS_GAIN : ROCKS_GAIN;
+            if (around < through * (1f - gain)) out.add(new BAGeom.Circle(c.x, c.y, rr, terrain, "rocks"));
           } catch (Throwable e) { bad(terrain, e); }
         }
     }

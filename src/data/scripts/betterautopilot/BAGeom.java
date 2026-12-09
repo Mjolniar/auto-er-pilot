@@ -291,17 +291,17 @@ public final class BAGeom {
 
     /** Length of the part of segment P-G that lies inside the disc of radius r around C. */
     public static float discSegment(float px, float py, float gx, float gy, float cx, float cy, float r) {
-        float dx = gx - px, dy = gy - py;
-        float l = len(dx, dy);
-        if (l <= 0f || r <= 0f) return 0f;
-        float ux = dx / l, uy = dy / l;
-        float f = (cx - px) * ux + (cy - py) * uy;   // the centre's foot along the line
-        float ex = cx - px, ey = cy - py;
-        float h2 = r * r - (ex * ex + ey * ey - f * f);
-        if (h2 <= 0f) return 0f;
-        float h = (float) Math.sqrt(h2);
-        float a = Math.max(0f, f - h), b = Math.min(l, f + h);
-        return Math.max(0f, b - a);
+        // doubles: system coordinates are in the tens of thousands, and the squares cancel
+        double dx = gx - px, dy = gy - py;
+        double l = Math.sqrt(dx * dx + dy * dy);
+        if (l <= 0.0 || r <= 0f) return 0f;
+        double ex = cx - px, ey = cy - py;
+        double f = (ex * dx + ey * dy) / l;   // the centre's foot along the line
+        double h2 = (double) r * r - (ex * ex + ey * ey - f * f);
+        if (h2 <= 0.0) return 0f;
+        double h = Math.sqrt(h2);
+        double a = Math.max(0.0, f - h), b = Math.min(l, f + h);
+        return (float) Math.max(0.0, b - a);
     }
 
     /** Length of the part of segment P-G inside the ring from radius inner to outer around C (a disc when inner is 0). */

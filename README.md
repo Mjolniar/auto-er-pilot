@@ -5,7 +5,7 @@
 
 When your fleet flies itself somewhere (a laid-in course, or a click on something), it steers more like the NPC fleets do. By default that's for planets, colonies, stars, stations, jump points, gates and star systems, and salvage and fleets are left to the game.
 
-- Storms: It slows down in and just ahead of storm cells, since slow fleets don't get struck. If a detour adds 15 percent or less, it goes around. Once it's inside a storm it goes straight through, slowly, and doesn't hunt for a way around. Random Assortment of Things' storms in the Abyssal Depths get the slow-down too, just no detour.
+- Storms: It slows down in and just ahead of storm cells, since slow fleets don't get struck. If a detour adds 15 percent or less, it goes around. Once it's in a storm or has to slow down for one, it goes straight through and doesn't hunt for a way around. Random Assortment of Things' storms in the Abyssal Depths get the slow-down too, just no detour.
 - Slipstreams: It rides a slipstream going your way if that saves at least 10 percent of the trip, and it gets off at the best point. Then it fixes the sideways drift. With Use slipstreams off it won't get on one, but if you end up in one it still gets off at the best point.
 - Reverse Polarity: If you have it, it turns it on for a wrong-way slipstream when that's faster, and off after. Inside a stream that costs fuel and CR, so it's skipped when a ship's CR is too low. If you turn it off yourself, it stays off until your next target.
 - Without Reverse Polarity: It stays out of wrong-way streams, or it crosses them at a gap or the weakest spot.

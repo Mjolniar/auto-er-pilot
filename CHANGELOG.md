@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.45
+- Storms: While the fleet slows down for a storm, and for 4 seconds after, there is no storm detour. Fixed the fleet turning toward the target while braking and away again once slow.
+- Storms: A storm circle from before a slipstream ride is not taken up again after it.
+- Asteroids: A belt or field the route goes around is kept until the straight way clears it. Fixed the fleet cutting the last corner through the belt's edge and slowing down there.
+- Asteroids: The slow stretch through a belt is computed in double precision.
+
 ## 0.1.44
 - Storms: Fixed the fleet slowing down and moving back and forth inside a storm with "Steer around storms" on. Inside a storm, and for 4 seconds after leaving one, it goes straight through slowly. A storm to go around is looked for every 2 seconds, and the circle found is kept while it is still in the way. Storms too big to circle are crossed. Reported on the forum.
 - Hazards: A target inside a corona or event horizon is reached along the edge to the point nearest it, then straight in. Before, the fleet flew straight through the corona. Reported on the forum.
