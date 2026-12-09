@@ -1,9 +1,9 @@
 fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
 ba_header,Auto-er Pilot,Header,Auto-er Pilot,,,,,
-ba_enabled,Enabled,Boolean,true,,"Steers your fleet while it's flying itself to something that's switched on in the Targets tab. By default that's planets, colonies, stars, jump points, gates and star systems. Holding a mouse button, the go-slow key, Sensor Burst or Interdiction Pulse gives you control back for that moment.",,,
+ba_enabled,Enabled,Boolean,true,,"Steers your fleet while it's flying itself to something that's switched on in the Targets tab. By default that's planets, colonies, stars, stations, jump points, gates and star systems. Holding a mouse button, the go-slow key, Sensor Burst or Interdiction Pulse gives you control back for that moment.",,,
 ba_stormHeader,Hyperspace storms,Header,Hyperspace storms,,,,,
 ba_storms,Slow down in storms,Boolean,true,,"Slows down inside and just ahead of storming or signaling cells, then burns back up after. The game doesn't strike fleets that are moving slowly. Also works for Random Assortment of Things' storms in the Abyssal Depths.",,,
-ba_stormDetour,Steer around storms,Boolean,true,,Goes around a storm on the way to the target if the detour is short enough. Otherwise it just slows down and goes through.,,,
+ba_stormDetour,Steer around storms,Boolean,true,,"Goes around a storm on the way to the target if the detour is short enough. Otherwise it just slows down and goes through. Once it's inside a storm it goes straight through, slowly, and doesn't hunt for a way around.",,,
 ba_stormDetourShare,Storm detour limit (percent of the leg),Int,15,,"The most extra distance a detour around a storm can add, as a percent of the distance to the target.",0,100,
 ba_slipHeader,Slipstreams,Header,Slipstreams,,,,,
 ba_slipExit,Correct drift after a slipstream,Boolean,true,,"After leaving a slipstream, it fights the sideways speed first and then turns back to the target right away.",,,
@@ -14,9 +14,10 @@ ba_slipReverse,Use Reverse Polarity,Boolean,true,,"If you have the ability, it t
 ba_slipReverseInside,Reverse Polarity inside a slipstream,Boolean,true,,"Also turns Reverse Polarity on inside a slipstream that's carrying you away from the target. That costs fuel and CR like doing it by hand, so it's skipped when a ship's CR is below the cost.",,,
 ba_slipAvoid,Keep out of wrong-way slipstreams,Boolean,true,,"Without a usable Reverse Polarity, it stays out of a slipstream on the way that doesn't flow toward the target. If the target's on this side it goes along the edge. If it's across, it crosses straight over at a gap or the weakest spot near the way, with Sustained Burn off.",,,
 ba_hazardHeader,Hazards,Header,Hazards,,,,,
-ba_hazards,Steer around hazards,Boolean,true,,"Steers around star coronas, black hole event horizons and stars (pulsar beams aren't steered around). It also keeps clear of where Industrial Evolution mortar shells are about to land, and dodges IndEvo meteors headed its way. If your course is to a star, a black hole or a point inside a corona, it stops outside and ends the course there.",,,
+ba_hazards,Steer around hazards,Boolean,true,,"Steers around star coronas, black hole event horizons and stars (pulsar beams aren't steered around). If what you're flying to sits inside a corona, it goes around the edge to the point nearest it and cuts straight in from there. It also keeps clear of where Industrial Evolution mortar shells are about to land, and dodges IndEvo meteors headed its way. If your course is to a star, a black hole or a point inside a corona, it stops outside and ends the course there.",,,
 ba_hazardMargin,Hazard margin (units),Int,300,,"Extra distance it keeps from hazards and stars, on top of the fleet's radius.",0,3000,
 ba_asteroidsSlow,Slow down in asteroid belts and fields,Boolean,true,,"Slows down inside asteroid belts and fields, starting at braking distance before them, then burns back up after. Slow-moving fleets don't take asteroid impacts. Also works for Industrial Evolution minefields that aren't friendly to you.",,,
+ba_asteroidDetour,Go around asteroid belts and fields when that's faster,Boolean,true,,"If going around the outside of a belt or field at full speed beats crawling through it, it goes around. If you're already in a belt and the way out and around is faster, it heads out. Needs the slow-down above.",,,
 ba_windBurn,Burn out of coronas and pulsar beams,Boolean,true,,"If a corona, a black hole or a pulsar beam holds the fleet back so it can't get closer to the target for 4 seconds, it turns Sustained Burn off for full acceleration. If that's not enough, it uses Emergency Burn, but only when every ship has the CR for it, so nothing takes damage. With SEEKER's Enhanced Emergency Burn, it uses that one.",,,
 ba_pulsarEscape,Transverse Jump out of pulsar beams,Boolean,true,,"If a pulsar beam still holds the fleet after normal burn and Emergency Burn (or those can't be used), it uses Transverse Jump to get out into hyperspace. That costs fuel and CR like doing it by hand. It won't do it while you have Go Dark on. If your target is in that same system, the course gets cleared once you're out, so it doesn't fly you straight back into the beam.",,,
 ba_fleetHeader,Hostile fleets,Header,Hostile fleets,,,,,
@@ -43,7 +44,7 @@ ba_tPlanets,Planets,Boolean,true,,"Planets, moons and gas giants that don't have
 ba_tColonies,Colonies,Boolean,true,,"Planets with a colony on them, yours or anybody else's.",,,Targets
 ba_tStars,Stars and black holes,Boolean,true,,"Stars, neutron stars and black holes.",,,Targets
 ba_tStationsHeader,Stations,Header,Stations,,,,,Targets
-ba_tStations,Stations,Boolean,false,,"Stations with a market (faction stations, pirate and Pather bases, your own, etc.), plus any other station that isn't listed below.",,,Targets
+ba_tStations,Stations,Boolean,true,,"Stations with a market (faction stations, pirate and Pather bases, your own, etc.), plus any other station that isn't listed below.",,,Targets
 ba_tAbandoned,Abandoned stations,Boolean,false,,"The game's abandoned stations, the ones you can use for storage, plus the empty ones like the old research station in Tia-Taxet.",,,Targets
 ba_tResearch,Research stations,Boolean,false,,Derelict research stations you can salvage.,,,Targets
 ba_tMining,Mining stations,Boolean,false,,Derelict mining stations you can salvage.,,,Targets

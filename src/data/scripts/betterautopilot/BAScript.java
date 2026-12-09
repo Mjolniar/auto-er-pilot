@@ -91,10 +91,17 @@ public class BAScript implements EveryFrameScript {
     private boolean rideSB;
     /** The fleet was inside a slipstream at the last plan (the game's test runs over every stream, so not each frame). */
     private boolean inStreamNow;
-    /** The last storm circle and seconds since it was found; kept STORM_KEEP seconds while the fleet is outside it. */
+    /**
+     * The storm circle the route goes around and seconds since it was found; kept while it is still in the way, up to
+     * STORM_KEEP seconds. A new one is looked for every STORM_CHECK seconds at most: the cells change every moment, and a
+     * fresh circle each plan made the route hunt back and forth.
+     */
     private BAGeom.Circle lastStorm;
-    private float lastStormAge;
-    static final float STORM_KEEP = 2f;
+    private float lastStormAge, stormCheckIn;
+    static final float STORM_KEEP = 30f, STORM_CHECK = 2f;
+    /** Seconds since the fleet was last inside an active storm cell; under STORM_THROUGH it goes straight through, slowly. */
+    private float stormOutFor = 1000f;
+    static final float STORM_THROUGH = 4f;
     /** The slipstream the fleet is leaving: Sustained Burn is not turned on again inside it. */
     private SlipstreamTerrainPlugin2 leftStream;
     /** Riding with Sustained Burn: the fleet's course within this many degrees of the flow, inside this share of the half width. */
@@ -103,6 +110,8 @@ public class BAScript implements EveryFrameScript {
     static final float RIDE_LOOK = 3000f;
     /** A stronger hostile fleet that can reach the fleet within this many seconds keeps Sustained Burn off. */
     static final float FLEE_SECONDS = 8f;
+    /** Within this far (plus the fleet's radius) of the entry point outside a hazard that holds the target, the fleet heads in. */
+    static final float ENTRY_REACH = 250f;
     /** Seconds a storm or asteroid slow-down is kept after its last trigger, so it does not flicker on and off. */
     private float slowHold;
     private String slowWhy = "";
@@ -430,6 +439,8 @@ public class BAScript implements EveryFrameScript {
         HyperspaceTerrainPlugin h = hyper && in == null ? BAStorms.plugin(loc) : null;
         inStreamNow = inStream;
 
+        // the go-slow speed (storms, asteroids)
+        float slowV = Misc.getSpeedForBurnLevel(Misc.getGoSlowBurnLevel(fleet));
         // storms: slow down inside or ahead of storming and signaling cells (in slipstreams the game keeps storms off)
         // Random Assortment of Things' storms (Abyssal Depths): its own storm cells, slow-down only
         boolean ratStorms = in == null && BASettings.storms && BAStorms.ratOn();
@@ -442,7 +453,6 @@ public class BAScript implements EveryFrameScript {
                 dy = (ty - py) / l;
             }
             // braking distance from full speed, also while already slow, so the fleet stays slow until the storm is that far off
-            float slowV = Misc.getSpeedForBurnLevel(Misc.getGoSlowBurnLevel(fleet));
             float look = BAGeom.brakeDistance(Math.max(speed, vf), slowV, brake) + fleet.getRadius() + 200f;
             if ((h != null && BAStorms.ahead(h, px, py, dx, dy, look, fleet.getRadius() + 100f) >= 0f)
                     || (ratStorms && BAStorms.ratAhead(loc, px, py, dx, dy, look, fleet.getRadius() + 100f) >= 0f)) {
@@ -462,7 +472,7 @@ public class BAScript implements EveryFrameScript {
         if (hold != null) {
             // the stop point on the side facing the fleet, moved along the circle out of other hazards (a close binary star)
             List<BAGeom.Circle> others = new ArrayList<BAGeom.Circle>();
-            BAObstacles.hazards(loc, fleet, step, others);
+            BAObstacles.hazards(loc, fleet, step, tx, ty, step.getRadius(), others);
             float[] s = BAGeom.stopPoint(hold, px, py, others);
             float sx = s[0], sy = s[1];
             goalX = sx;
@@ -491,6 +501,20 @@ public class BAScript implements EveryFrameScript {
             why = holdSlow(why, slowText);
             note(slow ? why : "final approach");
             return;
+        }
+
+        // a target inside a corona or event horizon (a planet orbiting close to its star): around the edge to the point
+        // nearest the target, then straight in, so the stretch inside is as short as it can be
+        boolean toEntry = false;
+        if (hold == null && !hyper && BASettings.hazards) {
+            float[] e = BAObstacles.entry(loc, fleet, step);
+            if (e != null && BAGeom.dist(px, py, e[0], e[1]) > fleet.getRadius() + ENTRY_REACH) {
+                bx = e[0];
+                by = e[1];
+                away = true;
+                toEntry = true;
+                why = "around the hazard to " + step.getName();
+            }
         }
 
         boolean riding = false;
@@ -641,21 +665,34 @@ public class BAScript implements EveryFrameScript {
         // obstacles
         List<BAGeom.Circle> circles = new ArrayList<BAGeom.Circle>();
         if (BASettings.hazards) {
-            BAObstacles.hazards(loc, fleet, step, circles);
+            // circles that hold the goal are left out: the target, or the entry point outside a hazard that holds the target
+            BAObstacles.hazards(loc, fleet, step, bx, by, toEntry ? 0f : step.getRadius(), circles);
             BAObstacles.moving(loc, fleet, step, circles);
         }
+        // asteroid belts and fields quicker to go around than to cross slowly
+        if (rocks && BASettings.asteroidDetour) BAObstacles.rockDetours(loc, fleet, px, py, bx, by, vf, slowV, circles);
         if (BASettings.fleets) BAObstacles.fleets(loc, fleet, step, circles);
         // a stronger hostile fleet that could reach the fleet within 8 seconds (the NPC rule for fleeing: spin-up plus 5);
         // independent of the fleet setting and of what the fleet sees (Sustained Burn doubles how far it is seen)
         fleetNear = BAObstacles.strongerNear(loc, fleet, FLEE_SECONDS);
         if (h != null && BASettings.stormDetour) {
-            BAGeom.Circle storm = BAStorms.detour(h, fleet.getRadius(), px, py, bx, by, BASettings.stormDetourShare / 100f, STEP);
+            // inside a storm, or just out of one: straight through, slowly (a detour begun from inside sent the fleet back and forth)
+            if (BAStorms.active(h.getCellAt(p, fleet.getRadius() + 100f))) stormOutFor = 0f;
+            else stormOutFor = Math.min(1000f, stormOutFor + PLAN_EVERY);
             lastStormAge += PLAN_EVERY;
-            if (storm != null) { lastStorm = storm; lastStormAge = 0f; }
-            // the storm's circle changes with its cells: the last one is kept a moment while the fleet is outside it, so
-            // the detour does not end each time a new circle reaches the fleet
+            stormCheckIn -= PLAN_EVERY;
+            BAGeom.Circle storm = null;
+            if (stormOutFor < STORM_THROUGH) stormCheckIn = STORM_CHECK;
+            // the circle found before is kept as it is while it is still in the way (the cells flicker; the route does not)
             else if (lastStorm != null && lastStormAge < STORM_KEEP && BAGeom.dist(px, py, lastStorm.x, lastStorm.y) > lastStorm.r
-                    && BAGeom.dist(bx, by, lastStorm.x, lastStorm.y) > lastStorm.r) storm = lastStorm;
+                    && BAGeom.dist(bx, by, lastStorm.x, lastStorm.y) > lastStorm.r
+                    && BAGeom.segDist(px, py, bx, by, lastStorm.x, lastStorm.y) < lastStorm.r) storm = lastStorm;
+            else if (stormCheckIn <= 0f) {
+                stormCheckIn = STORM_CHECK;
+                storm = BAStorms.detour(h, fleet.getRadius(), px, py, bx, by, BASettings.stormDetourShare / 100f, STEP);
+                lastStormAge = 0f;
+            }
+            lastStorm = storm;
             if (storm != null) circles.add(storm);
         }
         if (slipCircle != null) circles.add(slipCircle);

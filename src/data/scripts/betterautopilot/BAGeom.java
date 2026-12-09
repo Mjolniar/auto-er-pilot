@@ -14,7 +14,7 @@ public final class BAGeom {
     /** Largest step along a circle for one route point, in radians (about 29 degrees). */
     static final float MAX_ARC_STEP = 0.5f;
 
-    /** A circle to keep out of. kind: "hazard", "star", "shell", "meteor", "fleet" or "storm". key: the object it stands for. */
+    /** A circle to keep out of. kind: "hazard", "star", "shell", "meteor", "fleet", "storm" or "rocks". key: the object it stands for. */
     public static final class Circle {
         public final float x, y, r;
         public final Object key;
@@ -287,6 +287,27 @@ public final class BAGeom {
     public static float crossCost(float px, float py, float[] cp, float hw, float tx, float ty, float vf, float wind) {
         float crossTime = 2f * hw / vf;
         return (dist(px, py, cp[2], cp[3]) + 2f * hw + dist(cp[4], cp[5], tx, ty)) / vf + 1.5f * wind * crossTime / vf;
+    }
+
+    /** Length of the part of segment P-G that lies inside the disc of radius r around C. */
+    public static float discSegment(float px, float py, float gx, float gy, float cx, float cy, float r) {
+        float dx = gx - px, dy = gy - py;
+        float l = len(dx, dy);
+        if (l <= 0f || r <= 0f) return 0f;
+        float ux = dx / l, uy = dy / l;
+        float f = (cx - px) * ux + (cy - py) * uy;   // the centre's foot along the line
+        float ex = cx - px, ey = cy - py;
+        float h2 = r * r - (ex * ex + ey * ey - f * f);
+        if (h2 <= 0f) return 0f;
+        float h = (float) Math.sqrt(h2);
+        float a = Math.max(0f, f - h), b = Math.min(l, f + h);
+        return Math.max(0f, b - a);
+    }
+
+    /** Length of the part of segment P-G inside the ring from radius inner to outer around C (a disc when inner is 0). */
+    public static float ringSegment(float px, float py, float gx, float gy, float cx, float cy, float inner, float outer) {
+        float in = inner > 0f ? discSegment(px, py, gx, gy, cx, cy, inner) : 0f;
+        return Math.max(0f, discSegment(px, py, gx, gy, cx, cy, outer) - in);
     }
 
     /** Distance to slow from speed v to speed slow at constant deceleration accel. */

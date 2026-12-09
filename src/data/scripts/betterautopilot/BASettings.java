@@ -26,13 +26,13 @@ public final class BASettings {
     public static boolean fleets = true;
     public static float fleetMargin = 1f;
     public static int fleetClearance = 800;
-    public static boolean asteroidsSlow = true;
+    public static boolean asteroidsSlow = true, asteroidDetour = true;
     public static boolean pulsarEscape = true, windBurn = true, holdAfterJump = true, jumpPulsarWait = true;
     public static boolean autoJump = true, gates = true, bifrost = true, gatesNoPulsar = true, wormholes = true;
     public static int gateSaving = 10;
     public static boolean debug = false;
 
-    /** The Targets tab, one switch per BATargets category (same order). Defaults: what it steered for before 0.1.28. */
+    /** The Targets tab, one switch per BATargets category (same order). Defaults: what it steered for before 0.1.28, plus stations (0.1.44). */
     static final String[] TARGET_IDS = {
             "ba_tPlanets", "ba_tColonies", "ba_tStars",
             "ba_tStations", "ba_tAbandoned", "ba_tResearch", "ba_tMining", "ba_tHabitats",
@@ -44,7 +44,7 @@ public final class BASettings {
             "ba_tHostile", "ba_tFleets"};
     static final boolean[] TARGET_DEFAULTS = {
             true, true, true,
-            false, false, false, false, false,
+            true, false, false, false, false,
             false, false, false,
             false, false, false, false, false, false,
             false,
@@ -91,6 +91,7 @@ public final class BASettings {
         fleetMargin = (float) Math.max(0.1, Math.min(10.0, dbl("ba_fleetMargin", 1.0)));
         fleetClearance = clamp(integer("ba_fleetClearance", 800), 0, 5000);
         asteroidsSlow = bool("ba_asteroidsSlow", true);
+        asteroidDetour = bool("ba_asteroidDetour", true);
         pulsarEscape = bool("ba_pulsarEscape", true);
         windBurn = bool("ba_windBurn", true);
         holdAfterJump = bool("ba_holdAfterJump", true);
@@ -115,7 +116,7 @@ public final class BASettings {
                 + ", keep sustained burn " + keepSB
                 + ", hazards " + hazards + " (" + hazardMargin + ")"
                 + ", fleets " + fleets + " (x" + fleetMargin + ", " + fleetClearance + ")"
-                + ", asteroids " + asteroidsSlow + ", wind burn " + windBurn + ", wait after Transverse Jump " + holdAfterJump + ", wait out pulsar beams at jump exits " + jumpPulsarWait + ", pulsar escape " + pulsarEscape + ", jump without dialog " + autoJump
+                + ", asteroids " + asteroidsSlow + " (detour " + asteroidDetour + "), wind burn " + windBurn + ", wait after Transverse Jump " + holdAfterJump + ", wait out pulsar beams at jump exits " + jumpPulsarWait + ", pulsar escape " + pulsarEscape + ", jump without dialog " + autoJump
                 + ", gates " + gates + " (" + gateSaving + " percent, Bifrost " + bifrost + ", wormholes " + wormholes + ", skip pulsar systems " + gatesNoPulsar + "), debug " + debug
                 + "; steers for: " + (on.length() == 0 ? "nothing" : on));
         return true;

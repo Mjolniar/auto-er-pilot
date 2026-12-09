@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.44
+- Storms: Fixed the fleet slowing down and moving back and forth inside a storm with "Steer around storms" on. Inside a storm, and for 4 seconds after leaving one, it goes straight through slowly. A storm to go around is looked for every 2 seconds, and the circle found is kept while it is still in the way. Storms too big to circle are crossed. Reported on the forum.
+- Hazards: A target inside a corona or event horizon is reached along the edge to the point nearest it, then straight in. Before, the fleet flew straight through the corona. Reported on the forum.
+- Hazards: Black holes without an event horizon terrain are steered around by their own radius.
+- Targets: Stations are on by default. A station behind a star was left to the game's autopilot, which flies straight through the corona. Reported on the forum.
+- Asteroids: Added "Go around asteroid belts and fields when that's faster" (on by default). When the way around a belt or field at full speed is at least 10 percent quicker than crossing it slowly, the route goes around. From inside a belt, it heads out and around when that is quicker. Suggested on the forum.
+
 ## 0.1.43
 - Sustained Burn, Reverse Polarity: A turn-off for a laid-in course also holds on a detour to a clicked target. Fixed Sustained Burn being turned on for the detour and staying on for the rest of the course.
 - Sustained Burn, Reverse Polarity: A click on a jump point is checked against the course's current route each time.

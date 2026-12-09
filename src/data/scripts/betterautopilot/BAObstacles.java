@@ -11,6 +11,7 @@ import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.SectorEntityToken.VisibilityLevel;
 import com.fs.starfarer.api.campaign.TerrainAIFlags;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.terrain.BaseRingTerrain;
 import com.fs.starfarer.api.impl.campaign.terrain.BaseTerrain;
 import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
 import com.fs.starfarer.api.impl.campaign.terrain.PulsarBeamTerrainPlugin;
@@ -34,12 +35,11 @@ final class BAObstacles {
     /**
      * Terrain the NPC fleet AI avoids: CR_DRAIN (star coronas, pulsar beams) and AVOID_VERY_CAREFULLY (black hole event
      * horizons, 200 more units). Radius: the largest max effect radius around the terrain (an active flare counts).
-     * Stars: their own radius. Each gets the hazard margin plus the fleet's radius. Left out: terrain or stars that hold the
-     * target or belong to it.
+     * Stars and black holes: their own radius. Each gets the hazard margin plus the fleet's radius. Left out: terrain or
+     * stars that hold the goal (gx, gy, radius gr: the target, or the point the route heads for first) or belong to the target.
      */
-    static void hazards(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, List<BAGeom.Circle> out) {
+    static void hazards(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, float gx, float gy, float gr, List<BAGeom.Circle> out) {
         float margin = BASettings.hazardMargin + fleet.getRadius();
-        Vector2f t = step.getLocation();
         Vector2f q = new Vector2f();
         for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
           try {
@@ -54,19 +54,89 @@ final class BAObstacles {
             Vector2f c = terrain.getLocation();
             float r = effectRadius(p, c, q);
             if (r <= 0f) continue;
-            float rr = capped(r + margin + (careful ? 200f : 0f), r, BAGeom.dist(t.x, t.y, c.x, c.y), step.getRadius());
+            float rr = capped(r + margin + (careful ? 200f : 0f), r, BAGeom.dist(gx, gy, c.x, c.y), gr);
             if (rr <= 0f) continue;
             out.add(new BAGeom.Circle(c.x, c.y, rr, terrain, "hazard"));
           } catch (Throwable e) { bad(terrain, e); }
         }
         for (PlanetAPI pl : loc.getPlanets()) {
-            if (!pl.isStar() || pl == step) continue;
+            if (!(pl.isStar() || pl.isBlackHole()) || pl == step) continue;
             Vector2f c = pl.getLocation();
-            float rr = capped(pl.getRadius() + margin, pl.getRadius(), BAGeom.dist(t.x, t.y, c.x, c.y), step.getRadius());
+            float rr = capped(pl.getRadius() + margin, pl.getRadius(), BAGeom.dist(gx, gy, c.x, c.y), gr);
             if (rr <= 0f) continue;
             out.add(new BAGeom.Circle(c.x, c.y, rr, pl, "star"));
         }
     }
+
+    /**
+     * The target sits inside a corona or event horizon (a planet orbiting close to its star): the point to enter it at,
+     * {x, y}, just outside the hazard's circle on the side of the target, so the crossing inside is as short as it can be.
+     * Null when the target is in no such terrain, or the fleet is already inside the circle.
+     */
+    static float[] entry(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step) {
+        BAGeom.Circle hold = holdingTerrain(loc, fleet, step);
+        if (hold == null) return null;
+        Vector2f p = fleet.getLocation(), t = step.getLocation();
+        if (BAGeom.dist(p.x, p.y, hold.x, hold.y) <= hold.r) return null;
+        float dT = BAGeom.dist(t.x, t.y, hold.x, hold.y), dP = BAGeom.dist(p.x, p.y, hold.x, hold.y);
+        float ux, uy;
+        if (dT > 1f) { ux = (t.x - hold.x) / dT; uy = (t.y - hold.y) / dT; }
+        else { ux = (p.x - hold.x) / dP; uy = (p.y - hold.y) / dP; }
+        float out = hold.r + ENTRY_OUT;
+        return new float[] {hold.x + ux * out, hold.y + uy * out};
+    }
+
+    /** How far outside a hazard's circle the entry point lies. */
+    static final float ENTRY_OUT = 150f;
+
+    /**
+     * Asteroid belts and fields (ring terrain with the go-slow flag) on the way to the goal that are quicker to go around at
+     * full speed than to cross slowly: a circle around the ring's outer edge, plus the fleet's radius and 100 units, for the
+     * route. A ring the fleet is inside counts too: the route then heads out of it. Left out: rings that hold the goal, and
+     * rings the fleet is inside the hole of (a crossing is needed anyway). vf, slowV: travel speed and go-slow speed. The
+     * way around has to be at least ROCKS_GAIN quicker, so the choice does not flip as the fleet moves.
+     */
+    static void rockDetours(LocationAPI loc, CampaignFleetAPI fleet, float px, float py, float gx, float gy, float vf, float slowV,
+                            List<BAGeom.Circle> out) {
+        float leg = BAGeom.dist(px, py, gx, gy);
+        if (leg < 1f) return;
+        boolean rocksOff = BAAbilities.noAsteroidImpacts(fleet);
+        float m = fleet.getRadius() + 100f;
+        for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
+          try {
+            CampaignTerrainPlugin p = terrain.getPlugin();
+            if (!(p instanceof BaseRingTerrain) || !slowTerrain(p, fleet, rocksOff)) continue;
+            BaseRingTerrain.RingParams rp = ((BaseRingTerrain) p).getRingParams();
+            if (rp == null) continue;
+            float outer = rp.middleRadius + rp.bandWidthInEngine / 2f, inner = Math.max(0f, rp.middleRadius - rp.bandWidthInEngine / 2f);
+            if (outer <= 0f || outer > MAX_HAZARD_RADIUS || Float.isNaN(outer)) continue;
+            Vector2f c = terrain.getLocation();
+            float rr = outer + m;
+            float dG = BAGeom.dist(gx, gy, c.x, c.y), dP = BAGeom.dist(px, py, c.x, c.y);
+            if (dG <= rr || dP < inner - m || dP > rr + leg) continue;
+            float slowLen = BAGeom.ringSegment(px, py, gx, gy, c.x, c.y, inner, outer);
+            if (slowLen <= 0f) continue;
+            float through = (leg - slowLen) / vf + slowLen / slowV;
+            float around;
+            if (dP > rr) {
+                float[] w = BAGeom.detour(px, py, gx, gy, c.x, c.y, rr, 0, 300f);
+                if (w == null) continue;
+                around = w[2] / vf;
+            } else {
+                // inside the ring: straight out (slowly, to the edge), then around the outside to the goal
+                float ux = dP > 1f ? (px - c.x) / dP : 1f, uy = dP > 1f ? (py - c.y) / dP : 0f;
+                float wx = c.x + ux * rr, wy = c.y + uy * rr;
+                float[] w = BAGeom.detour(wx, wy, gx, gy, c.x, c.y, rr, 0, 300f);
+                float on = w != null ? w[2] : BAGeom.dist(wx, wy, gx, gy);
+                around = Math.max(0f, outer - dP) / slowV + (m + on) / vf;
+            }
+            if (around < through * (1f - ROCKS_GAIN)) out.add(new BAGeom.Circle(c.x, c.y, rr, terrain, "rocks"));
+          } catch (Throwable e) { bad(terrain, e); }
+        }
+    }
+
+    /** The way around an asteroid belt or field has to save at least this share of the time through it. */
+    static final float ROCKS_GAIN = 0.1f;
 
     /**
      * Moving dangers for the route (not for a stop point outside a hazard, which they would turn around the circle):
@@ -262,6 +332,21 @@ final class BAObstacles {
     static BAGeom.Circle holding(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step) {
         float margin = BASettings.hazardMargin + fleet.getRadius();
         Vector2f t = step.getLocation();
+        BAGeom.Circle best = holdingTerrain(loc, fleet, step);
+        for (PlanetAPI pl : loc.getPlanets()) {
+            if (!pl.isStar() && !pl.isBlackHole()) continue;
+            Vector2f c = pl.getLocation();
+            float rr = pl.getRadius() + margin;
+            if (BAGeom.dist(t.x, t.y, c.x, c.y) > rr) continue;
+            if (best == null || rr > best.r) best = new BAGeom.Circle(c.x, c.y, rr, pl, "star");
+        }
+        return best;
+    }
+
+    /** As holding(), terrain only (coronas and event horizons, not a star's own body). */
+    static BAGeom.Circle holdingTerrain(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step) {
+        float margin = BASettings.hazardMargin + fleet.getRadius();
+        Vector2f t = step.getLocation();
         Vector2f q = new Vector2f();
         BAGeom.Circle best = null;
         for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
@@ -278,13 +363,6 @@ final class BAObstacles {
             if (BAGeom.dist(t.x, t.y, c.x, c.y) > rr) continue;
             if (best == null || rr > best.r) best = new BAGeom.Circle(c.x, c.y, rr, terrain, "hazard");
           } catch (Throwable e) { bad(terrain, e); }
-        }
-        for (PlanetAPI pl : loc.getPlanets()) {
-            if (!pl.isStar() && !pl.isBlackHole()) continue;
-            Vector2f c = pl.getLocation();
-            float rr = pl.getRadius() + margin;
-            if (BAGeom.dist(t.x, t.y, c.x, c.y) > rr) continue;
-            if (best == null || rr > best.r) best = new BAGeom.Circle(c.x, c.y, rr, pl, "star");
         }
         return best;
     }

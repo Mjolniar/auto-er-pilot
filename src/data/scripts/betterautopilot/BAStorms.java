@@ -140,7 +140,8 @@ final class BAStorms {
         ArrayDeque<int[]> open = new ArrayDeque<int[]>();
         open.add(tile);
         seen.add(tile[0] * hh + tile[1]);
-        while (!open.isEmpty() && n < MAX_CELLS) {
+        while (!open.isEmpty()) {
+            if (n >= MAX_CELLS) return null;   // too big to circle: a cut-off circle would not hold the storm, and the route would hunt around it
             int[] c = open.poll();
             xs[n] = x0 + (c[0] + 0.5f) * size;
             ys[n] = y0 + (c[1] + 0.5f) * size;
@@ -159,8 +160,8 @@ final class BAStorms {
 
     /**
      * Circle around the storm on the line P-B (within 6000 units) when going around it adds at most share of the leg.
-     * Null when there is no storm on the line, when P or B is inside the storm, or when the detour is too long; the fleet
-     * then moves slowly through.
+     * Null when there is no storm on the line, when the storm starts right at the fleet, when P or B is inside the storm,
+     * when the storm is too big to circle, or when the detour is too long; the fleet then moves slowly through.
      */
     static BAGeom.Circle detour(HyperspaceTerrainPlugin h, float fleetRadius, float px, float py, float bx, float by, float share, float step) {
         float leg = BAGeom.dist(px, py, bx, by);
@@ -168,7 +169,7 @@ final class BAStorms {
         float ux = (bx - px) / leg, uy = (by - py) / leg;
         float r = fleetRadius + 100f;
         float d = ahead(h, px, py, ux, uy, Math.min(leg, 6000f), r);
-        if (d < 0f) return null;
+        if (d < fleetRadius + 200f) return null;
         float[] c = cluster(h, new Vector2f(px + ux * d, py + uy * d), r);
         if (c == null) return null;
         float rr = c[2] + fleetRadius + 200f;
