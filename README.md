@@ -32,7 +32,7 @@ When your fleet flies itself somewhere (a laid-in course, or a click on somethin
 2. Extract it into `Starsector/mods/`. To update, extract the new zip over the old folder.
 3. Enable it in the launcher. LunaLib is optional.
 
-It needs Starsector 0.98.5a, and you can add it to or remove it from a save at any time. The patch notes are in the [changelog](CHANGELOG.md), and the forum thread is [topic 36441](https://fractalsoftworks.com/forum/index.php?topic=36441.0). Report bugs in the [issues](https://github.com/Mjolniar/auto-er-pilot/issues) with your `starsector.log` and modlist.
+It supports Starsector 0.98a through 0.98.5a-RC10, and you can add it to or remove it from a save at any time. On a build older than RC10 the launcher shows a version warning, but it'll still load. The patch notes are in the [changelog](CHANGELOG.md), and the forum thread is [topic 36441](https://fractalsoftworks.com/forum/index.php?topic=36441.0). Report bugs in the [issues](https://github.com/Mjolniar/auto-er-pilot/issues) with your `starsector.log` and modlist.
 
 ## Permissions
 

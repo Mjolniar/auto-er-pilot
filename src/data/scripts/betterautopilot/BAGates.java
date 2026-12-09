@@ -466,11 +466,8 @@ public final class BAGates {
             if (wui.getUltimateCourseTarget() == from) wui.clearLaidInCourse();
             dialog.dismiss();
             Global.getSector().setPaused(false);
-            // RC9: the dialog's jump order also applies jump pay (only out of a populated system into hyperspace)
-            try {
-                JumpPointInteractionDialogPluginImpl.computeAndApplyJumpPay(fleet.getContainingLocation(),
-                        dest.getDestination() == null ? null : dest.getDestination().getContainingLocation());
-            } catch (Throwable t) { /* before RC9 the game has no jump pay */ }
+            // 0.98.5a-RC9 and later: the dialog's jump order also applies jump pay (only out of a populated system into hyperspace)
+            jumpPay(fleet.getContainingLocation(), dest.getDestination() == null ? null : dest.getDestination().getContainingLocation());
             Global.getSector().doHyperspaceTransition(fleet, from, dest);
             fleet.getCargo().removeFuel(fuel);
             stage = TRANSIT;
@@ -503,6 +500,32 @@ public final class BAGates {
         stage = TRANSIT;
         waited = 0f;
         LOG.info("Auto-er Pilot: " + net() + " transit " + where(from) + " to " + where(to) + ", " + cost);
+    }
+
+    private static MethodHandle jumpPayHandle;
+    private static boolean jumpPayRead;
+
+    /**
+     * The game's jump pay method (JumpPointInteractionDialogPluginImpl.computeAndApplyJumpPay), found by name: game
+     * versions before 0.98.5a-RC9 do not have it. Null there.
+     */
+    static MethodHandle jumpPayHandle() {
+        if (!jumpPayRead) {
+            jumpPayRead = true;
+            try {
+                jumpPayHandle = MethodHandles.publicLookup().findStatic(JumpPointInteractionDialogPluginImpl.class,
+                        "computeAndApplyJumpPay", MethodType.methodType(void.class, LocationAPI.class, LocationAPI.class));
+            } catch (Throwable t) { jumpPayHandle = null; }
+        }
+        return jumpPayHandle;
+    }
+
+    /** Applies the game's jump pay for a jump from one location to another. Skipped on game versions without it. */
+    static void jumpPay(LocationAPI from, LocationAPI to) {
+        MethodHandle h = jumpPayHandle();
+        if (h == null) return;
+        try { h.invoke(from, to); }
+        catch (Throwable t) { LOG.warn("Auto-er Pilot: jump pay failed", t); }
     }
 
     /** The gate's "in use" effect: GateEntityPlugin directly, Bifrost's plugin through a method handle (visual only). */

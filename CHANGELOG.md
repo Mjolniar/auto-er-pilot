@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.46
+- Compatibility: Updated for Starsector 0.98.5a-RC10. RC10 needed no code change.
+- Compatibility: Supports Starsector 0.98a through 0.98.5a-RC10. The game's jump pay step for wormhole jumps (added in 0.98.5a-RC9) is found by name and skipped on game versions without it.
+- Compatibility: The required game version is 0.98.5a-RC10. On older 0.98 builds the launcher shows a version warning and the mod can still be enabled.
+
 ## 0.1.45
 - Storms: While the fleet slows down for a storm, and for 4 seconds after, there is no storm detour. Fixed the fleet turning toward the target while braking and away again once slow.
 - Storms: A storm circle from before a slipstream ride is not taken up again after it.
