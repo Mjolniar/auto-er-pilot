@@ -39,7 +39,7 @@ final class BAHold {
             if (heldCourse == null) return false;   // no course: nothing to hold
             holding = true;
             stop(fleet);
-            BAScript.LOG.info("Auto-er Pilot: Transverse Jump by the player; course to " + heldCourse.getName()
+            BAScript.LOG.info("Auto-er Pilot: Transverse Jump by the player; course to " + BAScript.name(heldCourse)
                     + " kept, the fleet waits until you resume it");
             return true;
         }
@@ -51,7 +51,7 @@ final class BAHold {
         }
         if (fleet.getInteractionTarget() != null) {
             if (abilities.inputWithin(INPUT_NS)) {
-                BAScript.LOG.info("Auto-er Pilot: course to " + course.getName() + " resumed");
+                BAScript.LOG.info("Auto-er Pilot: course to " + BAScript.name(course) + " resumed");
                 reset();
                 return false;
             }

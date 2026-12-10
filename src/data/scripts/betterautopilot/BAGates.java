@@ -135,7 +135,7 @@ public final class BAGates {
             stage = TO_ENTRY;
             fromSave = true;
             setPlanned(entry());
-            LOG.info("Auto-er Pilot: gate route to " + goal().getName() + " taken up from the save: " + where(entry()) + " to " + where(exit()));
+            LOG.info("Auto-er Pilot: gate route to " + BAScript.name(goal()) + " taken up from the save: " + where(entry()) + " to " + where(exit()));
         } else {
             unsetMemory(m);
         }
@@ -148,7 +148,7 @@ public final class BAGates {
         fromSave = false;
         if (stage != NONE && (gone(goal()) || gone(entry()) || gone(exit()))) {
             boolean goalLeft = !gone(goal());
-            LOG.info("Auto-er Pilot: gate route dropped: " + (goalLeft ? "a gate is gone; course laid in for " + goal().getName() : "its target is gone"));
+            LOG.info("Auto-er Pilot: gate route dropped: " + (goalLeft ? "a gate is gone; course laid in for " + BAScript.name(goal()) : "its target is gone"));
             // the course still leads to the entry gate: cleared; with the target still there, its course is laid in
             if (entry() != null && ui.getUltimateCourseTarget() == entry()) ui.clearLaidInCourse();
             restoreGoal = false;
@@ -166,15 +166,15 @@ public final class BAGates {
         if (stage == TRANSIT) {
             waited += amount;
             if (throughGate(fleet)) {
-                LOG.info("Auto-er Pilot: through the gate to " + where(exit()) + "; course laid in for " + goal().getName());
+                LOG.info("Auto-er Pilot: through the gate to " + where(exit()) + "; course laid in for " + BAScript.name(goal()));
                 finish();
             } else if (course != null) {
-                LOG.info("Auto-er Pilot: gate route to " + goal().getName() + " ended: new course");
+                LOG.info("Auto-er Pilot: gate route to " + BAScript.name(goal()) + " ended: new course");
                 setPlanned(course == goal() ? goal() : null);   // the same target again: direct
                 holdPlan = PLAN_HOLD;                      // planned from where the fleet comes out
                 clear();
             } else if (waited > TRANSIT_WAIT) {
-                LOG.info("Auto-er Pilot: gate transit did not happen; course laid in for " + goal().getName());
+                LOG.info("Auto-er Pilot: gate transit did not happen; course laid in for " + BAScript.name(goal()));
                 finish();
             }
             return;
@@ -186,19 +186,19 @@ public final class BAGates {
                 // for its course back, or through the gate by the game's own dialog (GateCMD keeps the course to the
                 // entry gate): the course to the target is laid in
                 LOG.info("Auto-er Pilot: " + (saved ? "route taken up from the save without a course" : "at " + where(exit()))
-                        + "; course laid in for " + goal().getName());
+                        + "; course laid in for " + BAScript.name(goal()));
                 finish();
                 return;
             }
             if (!on) {
-                LOG.info("Auto-er Pilot: gate route to " + goal().getName() + " ended: gate routing off; course laid in for it");
+                LOG.info("Auto-er Pilot: gate route to " + BAScript.name(goal()) + " ended: gate routing off; course laid in for it");
                 finish();
                 return;
             }
             if (course == entry()) {
                 if (wormhole ? wormholeLink(entry(), exit()) == null || !wormholeUsable(entry())
                         : !usable(entry(), bifrost) || !exitUsable(exit(), bifrost)) {
-                    LOG.info("Auto-er Pilot: gate route to " + goal().getName() + " ended: a gate can not be used now; course laid in for it");
+                    LOG.info("Auto-er Pilot: gate route to " + BAScript.name(goal()) + " ended: a gate can not be used now; course laid in for it");
                     finish();
                     return;
                 }
@@ -208,7 +208,7 @@ public final class BAGates {
                     approachCheck = 1f;
                     String no = mission(entry()) ? "the gate is part of a mission" : blocked(false);
                     if (no != null) {
-                        LOG.info("Auto-er Pilot: gate route to " + goal().getName() + " ended on the way: " + no + "; course laid in for it");
+                        LOG.info("Auto-er Pilot: gate route to " + BAScript.name(goal()) + " ended on the way: " + no + "; course laid in for it");
                         finish();
                         return;
                     }
@@ -232,13 +232,13 @@ public final class BAGates {
                 if (waited < ARRIVAL_WAIT || ui.isShowingDialog()) return;
                 waited = 0f;
                 if (it == null) {
-                    LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": the gate's dialog closed; course laid in for " + goal().getName());
+                    LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": the gate's dialog closed; course laid in for " + BAScript.name(goal()));
                     finish();
                     return;
                 }
                 String why = blocked();
                 if (why != null) {
-                    LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": " + why + "; course laid in for " + goal().getName());
+                    LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": " + why + "; course laid in for " + BAScript.name(goal()));
                     finish();
                     return;
                 }
@@ -246,7 +246,7 @@ public final class BAGates {
                 return;
             }
             // the player laid in another course or cleared it
-            LOG.info("Auto-er Pilot: gate route to " + goal().getName() + " ended: course changed");
+            LOG.info("Auto-er Pilot: gate route to " + BAScript.name(goal()) + " ended: course changed");
             setPlanned(course == goal() ? goal() : null);   // the same target again: direct this time
             clear();
         }
@@ -309,8 +309,8 @@ public final class BAGates {
             break;
         }
         if (r == null) {
-            if (shortNeed >= 0f) LOG.info("Auto-er Pilot: no gate route to " + target.getName() + ": needs about " + Math.round(shortNeed) + " fuel");
-            else if (BASettings.debug) LOG.info("Auto-er Pilot: no gate route to " + target.getName() + ": " + Math.round(cands.get(0).via)
+            if (shortNeed >= 0f) LOG.info("Auto-er Pilot: no gate route to " + BAScript.name(target) + ": needs about " + Math.round(shortNeed) + " fuel");
+            else if (BASettings.debug) LOG.info("Auto-er Pilot: no gate route to " + BAScript.name(target) + ": " + Math.round(cands.get(0).via)
                     + " units through " + where(cands.get(0).in) + " and " + where(cands.get(0).out) + ", " + Math.round(direct) + " direct");
             return;
         }
@@ -326,7 +326,7 @@ public final class BAGates {
         SectorEntityToken next = null;
         try { next = ui.getNextStepForCourse(entry()); } catch (Throwable e) { next = entry(); }
         if (next == null) {
-            LOG.info("Auto-er Pilot: no gate route to " + target.getName() + ": the game finds no course to " + where(entry()));
+            LOG.info("Auto-er Pilot: no gate route to " + BAScript.name(target) + ": the game finds no course to " + where(entry()));
             SectorEntityToken g = goal();
             clear();
             layIn(g);
@@ -338,7 +338,7 @@ public final class BAGates {
         m.set(K_EXIT, exit());
         m.set(K_BIFROST, bifrost);
         m.set(K_WORMHOLE, wormhole);
-        LOG.info("Auto-er Pilot: " + net() + " route to " + target.getName() + ": " + where(entry())
+        LOG.info("Auto-er Pilot: " + net() + " route to " + BAScript.name(target) + ": " + where(entry())
                 + " to " + where(exit()) + (beacon(exit()) ? " (gate beacon)" : "") + ", " + Math.round(r.via) + " units, direct "
                 + (direct == Float.MAX_VALUE ? "no way" : Math.round(direct) + " units"));
     }
@@ -407,7 +407,7 @@ public final class BAGates {
         String why = blocked();
         if (why != null) {
             // no transit now: no gate dialog either, the fleet flies to the target the normal way
-            LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": " + why + "; course laid in for " + goal().getName());
+            LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": " + why + "; course laid in for " + BAScript.name(goal()));
             stage = NONE;
             restoreGoal = true;
             return new BAGateDialog(true);
@@ -450,7 +450,7 @@ public final class BAGates {
         String why = blocked();
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         if (why != null) {
-            LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": " + why + "; course for " + goal().getName() + " laid in");
+            LOG.info("Auto-er Pilot: no transit at " + where(entry()) + ": " + why + "; course for " + BAScript.name(goal()) + " laid in");
             dialog.dismiss();
             Global.getSector().setPaused(false);
             stage = NONE;

@@ -213,7 +213,7 @@ public class BAScript implements EveryFrameScript {
         }
         if (escape.check(fleet, ui, escStep, goalDist, amount, abilities)) { idle("not steering: Transverse Jump out of a pulsar beam"); return; }
         if (step != null && !BATargets.on(checkedCategory)) {
-            idleWhy[0] = "target " + step.getName() + " (" + BATargets.NAMES[checkedCategory] + ") is switched off in Targets";
+            idleWhy[0] = "target " + name(step) + " (" + BATargets.NAMES[checkedCategory] + ") is switched off in Targets";
             step = null;
         }
         if (step == null) {
@@ -235,7 +235,7 @@ public class BAScript implements EveryFrameScript {
             abilities.newTarget(fleet, step);
             statusIn = 0f;
             listObstacles = true;
-            if (BASettings.debug) LOG.info("Auto-er Pilot: target " + step.getName()
+            if (BASettings.debug) LOG.info("Auto-er Pilot: target " + name(step)
                     + (ui.isFollowingDirectCommand() ? " (clicked)" : " (course)"));
         }
         // the trip: where a laid-in course ends, or the clicked target
@@ -282,7 +282,7 @@ public class BAScript implements EveryFrameScript {
             if (statusIn <= 0f) {
                 statusIn = STATUS_EVERY;
                 Vector2f p = fleet.getLocation(), t = step.getLocation();
-                LOG.info("Auto-er Pilot: status: " + state + "; target " + step.getName() + " at "
+                LOG.info("Auto-er Pilot: status: " + state + "; target " + name(step) + " at "
                         + Math.round(BAGeom.dist(p.x, p.y, t.x, t.y)) + " units; speed " + Math.round(fleet.getVelocity().length())
                         + " of " + Math.round(fleet.getTravelSpeed()) + (override ? "; steering" : "") + (slow ? "; moving slowly" : ""));
             }
@@ -314,6 +314,32 @@ public class BAScript implements EveryFrameScript {
     /** The game's location token (BaseLocation.LocationToken): a bare point, made for a course to a place. */
     static boolean pointToken(SectorEntityToken e) {
         return e != null && "LocationToken".equals(e.getClass().getSimpleName());
+    }
+
+    private static java.lang.ref.WeakReference<SectorEntityToken> namedPoint;
+    private static String pointName;
+
+    /**
+     * A name for log and status lines. A course to an empty spot on the map goes to the game's location token, which has
+     * no name (the game calls it "unknown location"): it is named by its system, or by the nearest system in hyperspace.
+     */
+    static String name(SectorEntityToken e) {
+        if (e == null) return "?";
+        String n = e.getName();
+        if (!pointToken(e) || (n != null && !"unknown location".equals(n))) return n;
+        if (namedPoint != null && namedPoint.get() == e && pointName != null) return pointName;
+        String s = "a point";
+        try {
+            LocationAPI loc = e.getContainingLocation();
+            if (loc != null && !loc.isHyperspace()) s = "a point in " + loc.getName();
+            else {
+                com.fs.starfarer.api.campaign.StarSystemAPI near = Misc.getNearestStarSystem(e);
+                if (near != null) s = "a point in hyperspace near " + near.getName();
+            }
+        } catch (Throwable t) { }
+        namedPoint = new java.lang.ref.WeakReference<SectorEntityToken>(e);
+        pointName = s;
+        return s;
     }
 
     /**
@@ -412,7 +438,7 @@ public class BAScript implements EveryFrameScript {
             ty = wait[1];
             goalX = tx;
             goalY = ty;
-            why = "waiting: pulsar beam at the exit of " + step.getName();
+            why = "waiting: pulsar beam at the exit of " + name(step);
         }
 
         // slipstreams
@@ -486,7 +512,7 @@ public class BAScript implements EveryFrameScript {
                 fleet.setMoveDestination(sx, sy);
                 fleet.setMoveDestinationOverride(sx, sy);
                 override = false;
-                LOG.info("Auto-er Pilot: course ended outside " + BAObstacles.name(hold) + "; the target " + step.getName()
+                LOG.info("Auto-er Pilot: course ended outside " + BAObstacles.name(hold) + "; the target " + name(step)
                         + " is inside it");
                 note("course ended outside " + BAObstacles.name(hold));
                 return;
@@ -515,7 +541,7 @@ public class BAScript implements EveryFrameScript {
                 by = e[1];
                 away = true;
                 toEntry = true;
-                why = "around the hazard to " + step.getName();
+                why = "around the hazard to " + name(step);
             }
         }
 
@@ -718,7 +744,7 @@ public class BAScript implements EveryFrameScript {
         circles = BAGeom.merge(circles, px, py, bx, by);
         if (BASettings.debug && listObstacles) {
             listObstacles = false;
-            StringBuilder sb = new StringBuilder("Auto-er Pilot: obstacles for " + step.getName() + ":");
+            StringBuilder sb = new StringBuilder("Auto-er Pilot: obstacles for " + name(step) + ":");
             if (circles.isEmpty()) sb.append(" none");
             for (BAGeom.Circle c : circles) {
                 sb.append(' ').append(BAObstacles.name(c)).append(" (radius ").append(Math.round(c.r)).append(", line passes at ")

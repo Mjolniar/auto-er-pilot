@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.47
+- Log: A course to an empty spot on the map is named by its system, or by the nearest system in hyperspace. Fixed log lines naming it "unknown location".
+
 ## 0.1.46
 - Compatibility: Updated for Starsector 0.98.5a-RC10. RC10 needed no code change.
 - Compatibility: Supports Starsector 0.98a through 0.98.5a-RC10. The game's jump pay step for wormhole jumps (added in 0.98.5a-RC9) is found by name and skipped on game versions without it.
