@@ -26,6 +26,8 @@ public class BAModPlugin extends BaseModPlugin {
         BAStorms.ratForget();
         BAObstacles.shellsReset();
         BAGates.load();
+        try { BACapital.register(); }
+        catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: capital key not added", t); }
         try {
             Global.getSector().unregisterPlugin(BACampaignPlugin.ID);
             Global.getSector().registerPlugin(new BACampaignPlugin());

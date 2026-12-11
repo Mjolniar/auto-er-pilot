@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.50
+- Capital key: Added. With Auto Colonies enabled, ] on the campaign map lays in a course for the Auto Colonies capital. It works from another star system and from hyperspace. The key is a LunaLib setting (Capital key).
+- Capital key: A captured capital gives a course for the colony Auto Colonies uses in its place. With no capital, one line is shown. At the capital, nothing happens.
+- Capital key: Ignored while a dialog, a menu or a screen (map, fleet, intel and the others) is open, and with Ctrl or Alt held.
+
 ## 0.1.49
 - Hazards: Targets switched off in the Targets tab are steered around coronas, event horizons, stars and black holes in star systems. A switched-off target inside a corona is reached through the entry point with Sustained Burn off. Nothing else of the steering applies to them. A fleet as the target gets the way around only.
 
