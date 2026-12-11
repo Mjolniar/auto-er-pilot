@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.51
+- Capital key: The default key is Home. The setting has a new id (ba_capitalHotkey), so installs that ran 0.1.50 get Home too.
+
 ## 0.1.50
 - Capital key: Added. With Auto Colonies enabled, ] on the campaign map lays in a course for the Auto Colonies capital. It works from another star system and from hyperspace. The key is a LunaLib setting (Capital key).
 - Capital key: A captured capital gives a course for the colony Auto Colonies uses in its place. With no capital, one line is shown. At the capital, nothing happens.

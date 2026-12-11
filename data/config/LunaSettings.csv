@@ -36,7 +36,7 @@ ba_wormholes,Use wormholes,Boolean,true,,"With the Wormhole Scanner, gate routes
 ba_gatesNoPulsar,Skip gates in pulsar systems,Boolean,true,,"Gate routes won't use a gate in a system with a pulsar (game gates, gate beacons and Bifrost gates), since coming out there can drop you right in the beam.",,,
 ba_gateSaving,Gate route least saving (percent),Int,10,,It only uses gates when the way through them is at least this percent and one light year shorter.,0,90,
 ba_acHeader,Auto Colonies,Header,Auto Colonies,,,,,
-ba_capitalKey,Capital key,Keycode,27,,"Lays in a course for your Auto Colonies capital when you hit it on the campaign map, from anywhere (another system, hyperspace). It's a normal course, so the autopilot flies it like any other. If the capital's been captured, it goes to the colony Auto Colonies is using in its place. The key is only used when Auto Colonies is running.",,,
+ba_capitalHotkey,Capital key,Keycode,199,,"Lays in a course for your Auto Colonies capital when you hit it on the campaign map, from anywhere (another system, hyperspace). It's a normal course, so the autopilot flies it like any other. If the capital's been captured, it goes to the colony Auto Colonies is using in its place. The key is only used when Auto Colonies is running.",,,
 ba_logHeader,Log,Header,Log,,,,,
 ba_debug,Debug log,Boolean,false,,"Writes each steering change, why it isn't steering, the obstacles it found for each target and a status line every 10 seconds to starsector.log. Nothing shows up on screen.",,,
 ba_tHeader,Targets,Header,Targets,,,,,Targets

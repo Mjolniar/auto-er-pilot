@@ -31,8 +31,8 @@ public final class BASettings {
     public static boolean autoJump = true, gates = true, bifrost = true, gatesNoPulsar = true, wormholes = true;
     public static int gateSaving = 10;
     public static boolean debug = false;
-    /** The capital key (BACapital), an LWJGL key code. 27 is the right bracket; 0 is no key. */
-    public static int capitalKey = 27;
+    /** The capital key (BACapital), an LWJGL key code. 199 is Home; 0 is no key. Id ba_capitalHotkey since 0.1.51 (ba_capitalKey held the 0.1.50 default, the right bracket). */
+    public static int capitalKey = 199;
 
     /** The Targets tab, one switch per BATargets category (same order). Defaults: what it steered for before 0.1.28, plus stations (0.1.44). */
     static final String[] TARGET_IDS = {
@@ -105,7 +105,7 @@ public final class BASettings {
         wormholes = bool("ba_wormholes", true);
         gateSaving = clamp(integer("ba_gateSaving", 10), 0, 90);
         debug = bool("ba_debug", false);
-        capitalKey = clamp(integer("ba_capitalKey", 27), 0, 255);
+        capitalKey = clamp(integer("ba_capitalHotkey", 199), 0, 255);
         boolean[] t = new boolean[TARGET_IDS.length];
         StringBuilder on = new StringBuilder();
         for (int i = 0; i < t.length; i++) {
