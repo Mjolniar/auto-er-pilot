@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.48
+- Hazards: Fixed the fleet going back and forth at the edge of a corona on the way to a jump point, planet or station inside it. Once it heads in, it keeps heading in.
+- Hazards: Sustained Burn is turned off for the way into a corona that holds the target, from 1500 units before the entry point. With it on, the corona's wind is stronger than the fleet's thrust and pushes the fleet back out.
+- Hazards: A fleet inside a corona flies out and around the edge to a target on the far side of the star.
+- Hazards: A target just outside a corona, within the hazard margin, is approached straight from outside.
+- Hazards: Around a corona, star or black hole the fleet steers against its sideways speed, so speed toward the hazard is cancelled first.
+- Targets: Stations are steered for on every install. The switch has a new id (ba_tStationsOn), so a value saved before 0.1.44 no longer keeps stations off.
+
 ## 0.1.47
 - Log: A course to an empty spot on the map is named by its system, or by the nearest system in hyperspace. Fixed log lines naming it "unknown location".
 

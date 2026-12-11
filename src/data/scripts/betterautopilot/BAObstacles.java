@@ -69,25 +69,32 @@ final class BAObstacles {
     }
 
     /**
-     * The target sits inside a corona or event horizon (a planet orbiting close to its star): the point to enter it at,
-     * {x, y}, just outside the hazard's circle on the side of the target, so the crossing inside is as short as it can be.
-     * Null when the target is in no such terrain, or the fleet is already inside the circle.
+     * The target sits inside a corona or event horizon, or within the margin around one (a planet or jump point close to
+     * its star): {x, y, straight, inside}. x, y: the point to enter at, ENTRY_OUT outside the hazard's circle on the side
+     * of the target, so the stretch inside is as short as it can be. straight: 1 when the fleet heads straight for the
+     * target from where it is (BAGeom.straightIn), 0 when it goes to the entry point first. committed: it was heading
+     * straight in at the last plan; the limits are wider then, so the choice does not flip at the edge. inside: 1 when the
+     * fleet is inside the circle. Null when the target is in no such terrain.
      */
-    static float[] entry(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step) {
+    static float[] entry(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, boolean committed) {
         BAGeom.Circle hold = holdingTerrain(loc, fleet, step);
         if (hold == null) return null;
         Vector2f p = fleet.getLocation(), t = step.getLocation();
-        if (BAGeom.dist(p.x, p.y, hold.x, hold.y) <= hold.r) return null;
         float dT = BAGeom.dist(t.x, t.y, hold.x, hold.y), dP = BAGeom.dist(p.x, p.y, hold.x, hold.y);
-        float ux, uy;
+        float ux = 1f, uy = 0f;
         if (dT > 1f) { ux = (t.x - hold.x) / dT; uy = (t.y - hold.y) / dT; }
-        else { ux = (p.x - hold.x) / dP; uy = (p.y - hold.y) / dP; }
+        else if (dP > 1f) { ux = (p.x - hold.x) / dP; uy = (p.y - hold.y) / dP; }
         float out = hold.r + ENTRY_OUT;
-        return new float[] {hold.x + ux * out, hold.y + uy * out};
+        float reach = fleet.getRadius() + ENTRY_REACH;
+        boolean straight = BAGeom.straightIn(p.x, p.y, t.x, t.y, hold.x, hold.y, hold.r, ENTRY_OUT,
+                committed ? 2f * reach : reach, 2f * reach + (committed ? 600f : 200f));
+        return new float[] {hold.x + ux * out, hold.y + uy * out, straight ? 1f : 0f, dP <= hold.r ? 1f : 0f};
     }
 
     /** How far outside a hazard's circle the entry point lies. */
     static final float ENTRY_OUT = 150f;
+    /** Within this far (plus the fleet's radius) of the line from the hazard's centre through the target, the fleet heads in. */
+    static final float ENTRY_REACH = 250f;
 
     /**
      * Asteroid belts and fields (ring terrain with the go-slow flag) on the way to the goal that are quicker to go around at
@@ -363,7 +370,7 @@ final class BAObstacles {
             float r = effectRadius(p, c, q);
             if (r <= 0f) continue;
             float rr = r + margin + (careful ? 200f : 0f);
-            if (BAGeom.dist(t.x, t.y, c.x, c.y) > rr) continue;
+            if (BAGeom.dist(t.x, t.y, c.x, c.y) > rr + step.getRadius()) continue;
             if (best == null || rr > best.r) best = new BAGeom.Circle(c.x, c.y, rr, terrain, "hazard");
           } catch (Throwable e) { bad(terrain, e); }
         }

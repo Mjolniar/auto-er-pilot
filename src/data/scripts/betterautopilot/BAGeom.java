@@ -289,6 +289,26 @@ public final class BAGeom {
         return (dist(px, py, cp[2], cp[3]) + 2f * hw + dist(cp[4], cp[5], tx, ty)) / vf + 1.5f * wind * crossTime / vf;
     }
 
+    /**
+     * A target T inside a hazard circle (centre C, radius r) is reached through the entry point, out units outside the
+     * circle on the target's side. True when a fleet at P heads straight for the target from where it is. Outside the
+     * circle: within reach of the line from the centre through the target, on the target's side, and no further out than
+     * the entry point plus reach. Inside the circle: when the straight way is no longer than the way out to the edge and
+     * back in from the target's side, plus slack.
+     */
+    public static boolean straightIn(float px, float py, float tx, float ty, float cx, float cy, float r, float out,
+                                     float reach, float slack) {
+        float dT = dist(tx, ty, cx, cy), dP = dist(px, py, cx, cy);
+        if (dT <= 1f) return true;
+        if (dP > r) {
+            float ux = (tx - cx) / dT, uy = (ty - cy) / dT;
+            float along = (px - cx) * ux + (py - cy) * uy;
+            float lateral = Math.abs((px - cx) * uy - (py - cy) * ux);
+            return along > 0f && lateral <= reach && dP <= r + out + reach;
+        }
+        return dist(px, py, tx, ty) <= (r - dP) + Math.max(0f, r - dT) + slack;
+    }
+
     /** Length of the part of segment P-G that lies inside the disc of radius r around C. */
     public static float discSegment(float px, float py, float gx, float gy, float cx, float cy, float r) {
         // doubles: system coordinates are in the tens of thousands, and the squares cancel

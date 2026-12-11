@@ -35,7 +35,7 @@ public final class BASettings {
     /** The Targets tab, one switch per BATargets category (same order). Defaults: what it steered for before 0.1.28, plus stations (0.1.44). */
     static final String[] TARGET_IDS = {
             "ba_tPlanets", "ba_tColonies", "ba_tStars",
-            "ba_tStations", "ba_tAbandoned", "ba_tResearch", "ba_tMining", "ba_tHabitats",
+            "ba_tStationsOn", "ba_tAbandoned", "ba_tResearch", "ba_tMining", "ba_tHabitats",
             "ba_tWrecks", "ba_tCaches", "ba_tDebris",
             "ba_tProbes", "ba_tSurveyShips", "ba_tMotherships", "ba_tCryosleepers", "ba_tGatehaulers", "ba_tHypershunts",
             "ba_tSalvage",

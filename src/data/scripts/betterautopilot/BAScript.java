@@ -110,8 +110,12 @@ public class BAScript implements EveryFrameScript {
     static final float RIDE_LOOK = 3000f;
     /** A stronger hostile fleet that can reach the fleet within this many seconds keeps Sustained Burn off. */
     static final float FLEE_SECONDS = 8f;
-    /** Within this far (plus the fleet's radius) of the entry point outside a hazard that holds the target, the fleet heads in. */
-    static final float ENTRY_REACH = 250f;
+    /** Within this far of the entry point outside a hazard that holds the target, Sustained Burn goes off for the way in. */
+    static final float ENTRY_SB_OFF = 1500f;
+    /** The target inside a hazard that the fleet is heading straight in for (BAObstacles.entry). */
+    private SectorEntityToken entryFor;
+    /** The fleet is on its way into a hazard that holds the target: Sustained Burn stays off. */
+    private boolean hazardIn;
     /** Seconds a storm or asteroid slow-down is kept after its last trigger, so it does not flicker on and off. */
     private float slowHold;
     private String slowWhy = "";
@@ -256,6 +260,7 @@ public class BAScript implements EveryFrameScript {
         SectorEntityToken key = trip == null || direct && !(step == ocStep && ocOn) ? step : trip;
         if (key != lastKey) {
             lastKey = key;
+            hazardIn = false;
             abilities.newKey(fleet, key, course, routeGoal);
         }
         if (slipExitLeft > 0f) slipExitLeft -= amount;
@@ -275,7 +280,7 @@ public class BAScript implements EveryFrameScript {
         Vector2f fp = fleet.getLocation();
         float left = BAGeom.dist(fp.x, fp.y, goalX, goalY);
         abilities.keepSustainedBurn(fleet, left,
-                slow || slipBusy || fleetNear || slipExitLeft > 0f || escape.inWind() || (fleet.isInHyperspace() && inStreamNow),
+                slow || slipBusy || fleetNear || hazardIn || slipExitLeft > 0f || escape.inWind() || (fleet.isInHyperspace() && inStreamNow),
                 rideSB, amount);
         if (BASettings.debug) {
             statusIn -= amount;
@@ -387,6 +392,8 @@ public class BAScript implements EveryFrameScript {
     private void idle(String why) {
         slow = false;
         override = false;
+        hazardIn = false;
+        entryFor = null;
         planIn = 0f;
         wasInSlip = false;
         slipExitLeft = 0f;
@@ -534,16 +541,26 @@ public class BAScript implements EveryFrameScript {
         // a target inside a corona or event horizon (a planet orbiting close to its star): around the edge to the point
         // nearest the target, then straight in, so the stretch inside is as short as it can be
         boolean toEntry = false;
+        boolean intoHazard = false;
         if (hold == null && !hyper && BASettings.hazards) {
-            float[] e = BAObstacles.entry(loc, fleet, step);
-            if (e != null && BAGeom.dist(px, py, e[0], e[1]) > fleet.getRadius() + ENTRY_REACH) {
-                bx = e[0];
-                by = e[1];
-                away = true;
-                toEntry = true;
-                why = "around the hazard to " + name(step);
+            float[] e = BAObstacles.entry(loc, fleet, step, entryFor == step);
+            if (e == null) entryFor = null;
+            else {
+                // Sustained Burn off for the way in: with it on, a corona's wind is stronger than the fleet's thrust
+                intoHazard = e[2] > 0f || e[3] > 0f || BAGeom.dist(px, py, e[0], e[1]) < ENTRY_SB_OFF;
+                if (e[2] > 0f) entryFor = step;
+                else {
+                    entryFor = null;
+                    bx = e[0];
+                    by = e[1];
+                    away = true;
+                    toEntry = true;
+                    why = "around the hazard to " + name(step);
+                }
             }
-        }
+        } else entryFor = null;
+        hazardIn = intoHazard;
+        if (intoHazard) abilities.sbOff(fleet, "the target is inside a corona or event horizon");
 
         boolean riding = false;
         if (in != null) {
@@ -796,6 +813,19 @@ public class BAScript implements EveryFrameScript {
                 steer = true;
                 why = why + ", slipstream drift correction";
             } else slipExitLeft = 0f;
+        }
+        // around a corona, star or black hole, out of one, or to the entry point of one: the acceleration goes against the
+        // speed error, so speed toward the hazard goes first (the fleet turns slowly with Sustained Burn on)
+        boolean hazardTurn = toEntry || (r.around != null && ("hazard".equals(r.around.kind) || "star".equals(r.around.kind)));
+        if (hazardTurn && in == null && !crossing && slipExitLeft <= 0f && speed > 50f) {
+            float l = Math.max(1f, BAGeom.dist(px, py, wx, wy));
+            float wantX = (wx - px) / l * vf, wantY = (wy - py) / l * vf;
+            if (BAGeom.angleBetween(v.x, v.y, wantX, wantY) > 8f) {
+                float[] a = BAGeom.aimFor(px, py, v.x, v.y, wantX, wantY, accel, 10f);
+                wx = a[0];
+                wy = a[1];
+                steer = true;
+            }
         }
         override = steer;
         aimX = wx;
