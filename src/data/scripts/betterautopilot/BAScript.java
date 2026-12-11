@@ -216,16 +216,21 @@ public class BAScript implements EveryFrameScript {
             goalDist = goalStep == escStep ? BAGeom.dist(fp0.x, fp0.y, goalX, goalY) : Misc.getDistance(fleet, escStep);
         }
         if (escape.check(fleet, ui, escStep, goalDist, amount, abilities)) { idle("not steering: Transverse Jump out of a pulsar beam"); return; }
+        // a target switched off in Targets: the game's own autopilot flies there; only coronas, stars and black holes on
+        // the way are steered around (hazardOnly)
+        boolean hazardSteer = false;
         if (step != null && !BATargets.on(checkedCategory)) {
             idleWhy[0] = "target " + name(step) + " (" + BATargets.NAMES[checkedCategory] + ") is switched off in Targets";
+            hazardSteer = hazardOnly(fleet, step, amount);
+            if (hazardSteer) idleWhy[0] = hoWhy + " only; " + idleWhy[0];
             step = null;
-        }
+        } else hoStep = null;
         if (step == null) {
             // Reverse Polarity turned on here stays on only while this script steers (off is free outside a stream)
             if (abilities.rpMine && rpHold <= 0f && !Misc.isInsideSlipstream(fleet)) {
                 abilities.rpOff(fleet.getAbility(BAAbilities.RP), "steering stopped");
             }
-            idle("not steering: " + idleWhy[0]);
+            idle((hazardSteer ? "" : "not steering: ") + idleWhy[0]);
             return;
         }
         if (step != lastStep) {
@@ -386,6 +391,98 @@ public class BAScript implements EveryFrameScript {
         if (cur == null || step == null) return false;
         if (step == cur || step == ui.getUltimateCourseTarget()) return true;
         try { return ui.getNextStepForCourse(cur) == step; } catch (Throwable t) { return false; }
+    }
+
+    /** Hazard-only steering for a target switched off in Targets (hazardOnly): its own plan state. */
+    private SectorEntityToken hoStep, hoEntryFor;
+    private Object hoStickyKey;
+    private int hoStickySide;
+    private float hoPlanIn, hoAimX, hoAimY;
+    private boolean hoSteer;
+    private String hoWhy = "";
+
+    /**
+     * A target switched off in Targets is flown to by the game's own autopilot, which goes straight through coronas and
+     * stars. Only that is steered here, in star systems, with "Steer around hazards" on: around coronas, event horizons,
+     * stars and black holes on the way, and for a target inside one through the entry point with Sustained Burn off (as
+     * plan() does). A fleet as the target gets the way around only. Nothing else of the steering applies. True when the
+     * fleet was steered this frame.
+     */
+    private boolean hazardOnly(CampaignFleetAPI fleet, SectorEntityToken step, float amount) {
+        LocationAPI loc = fleet.getContainingLocation();
+        if (!BASettings.hazards || loc == null || loc.isHyperspace() || hazardousTarget(step)) { hoStep = null; return false; }
+        if (step != hoStep) {
+            hoStep = step;
+            hoPlanIn = 0f;
+            hoStickyKey = null;
+            hoStickySide = 0;
+            hoEntryFor = null;
+            hoSteer = false;
+        }
+        hoPlanIn -= amount;
+        if (hoPlanIn <= 0f) {
+            hoPlanIn = PLAN_EVERY;
+            try { planHazardOnly(fleet, step, loc); }
+            catch (Throwable t) {
+                hoSteer = false;
+                hoPlanIn = 5f;
+                String msg = String.valueOf(t);
+                if (!msg.equals(lastError)) { lastError = msg; LOG.warn("Auto-er Pilot: hazard steering skipped", t); }
+            }
+        }
+        if (!hoSteer || Float.isNaN(hoAimX) || Float.isNaN(hoAimY) || Float.isInfinite(hoAimX) || Float.isInfinite(hoAimY)) return false;
+        fleet.setMoveDestinationOverride(hoAimX, hoAimY);
+        return true;
+    }
+
+    private void planHazardOnly(CampaignFleetAPI fleet, SectorEntityToken step, LocationAPI loc) {
+        hoSteer = false;
+        Vector2f p = fleet.getLocation(), t = step.getLocation(), v = fleet.getVelocity();
+        float px = p.x, py = p.y, tx = t.x, ty = t.y;
+        // the last stretch is the game's own, as in plan()
+        if (BAGeom.dist(px, py, tx, ty) < step.getRadius() + fleet.getRadius() + 400f) return;
+        float bx = tx, by = ty;
+        boolean toEntry = false, into = false;
+        if (!(step instanceof CampaignFleetAPI)) {
+            float[] e = BAObstacles.entry(loc, fleet, step, hoEntryFor == step);
+            if (e == null) hoEntryFor = null;
+            else {
+                into = e[2] > 0f || e[3] > 0f || BAGeom.dist(px, py, e[0], e[1]) < ENTRY_SB_OFF;
+                if (e[2] > 0f) hoEntryFor = step;
+                else {
+                    hoEntryFor = null;
+                    bx = e[0];
+                    by = e[1];
+                    toEntry = true;
+                }
+            }
+        }
+        if (into) abilities.sbOff(fleet, "the target is inside a corona or event horizon");
+        List<BAGeom.Circle> circles = new ArrayList<BAGeom.Circle>();
+        BAObstacles.hazards(loc, fleet, step, bx, by, toEntry ? 0f : step.getRadius(), circles);
+        circles = BAGeom.merge(circles, px, py, bx, by);
+        BAGeom.Route r = BAGeom.route(px, py, bx, by, circles, hoStickyKey, hoStickySide, STEP);
+        if (r.around != null) {
+            if (r.side != 0 || r.around.key != hoStickyKey) hoStickySide = r.side;
+            hoStickyKey = r.around.key;
+        }
+        // nothing in the way: the game's own autopilot
+        if (r.around == null && !toEntry) return;
+        float wx = r.x, wy = r.y;
+        float speed = v.length(), vf = Math.max(10f, fleet.getTravelSpeed()), accel = Math.max(1f, fleet.getAcceleration());
+        if (speed > 50f) {
+            float l = Math.max(1f, BAGeom.dist(px, py, wx, wy));
+            float wantX = (wx - px) / l * vf, wantY = (wy - py) / l * vf;
+            if (BAGeom.angleBetween(v.x, v.y, wantX, wantY) > 8f) {
+                float[] a = BAGeom.aimFor(px, py, v.x, v.y, wantX, wantY, accel, 10f);
+                wx = a[0];
+                wy = a[1];
+            }
+        }
+        hoAimX = wx;
+        hoAimY = wy;
+        hoSteer = true;
+        hoWhy = r.around != null ? "around " + BAObstacles.name(r.around) : "around the hazard to " + name(step);
     }
 
     /** Not steering: nothing is applied, and slipstream drift from an earlier stay is not corrected later. */

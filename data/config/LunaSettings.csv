@@ -38,7 +38,7 @@ ba_gateSaving,Gate route least saving (percent),Int,10,,It only uses gates when 
 ba_logHeader,Log,Header,Log,,,,,
 ba_debug,Debug log,Boolean,false,,"Writes each steering change, why it isn't steering, the obstacles it found for each target and a status line every 10 seconds to starsector.log. Nothing shows up on screen.",,,
 ba_tHeader,Targets,Header,Targets,,,,,Targets
-ba_tText,,Text,"Turn the autopilot on or off for each kind of thing you can fly to. It goes by what you're flying to right now, so on a course to another system, the jump points on the way count as jump points.",,,,,Targets
+ba_tText,,Text,"Turn the autopilot on or off for each kind of thing you can fly to. It goes by what you're flying to right now, so on a course to another system, the jump points on the way count as jump points. For anything you switch off, it still goes around coronas, stars and black holes in a star system (with Steer around hazards on), and does nothing else.",,,,,Targets
 ba_tBodiesHeader,Planets and stars,Header,Planets and stars,,,,,Targets
 ba_tPlanets,Planets,Boolean,true,,"Planets, moons and gas giants that don't have a colony.",,,Targets
 ba_tColonies,Colonies,Boolean,true,,"Planets with a colony on them, yours or anybody else's.",,,Targets

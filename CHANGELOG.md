@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.49
+- Hazards: Targets switched off in the Targets tab are steered around coronas, event horizons, stars and black holes in star systems. A switched-off target inside a corona is reached through the entry point with Sustained Burn off. Nothing else of the steering applies to them. A fleet as the target gets the way around only.
+
 ## 0.1.48
 - Hazards: Fixed the fleet going back and forth at the edge of a corona on the way to a jump point, planet or station inside it. Once it heads in, it keeps heading in.
 - Hazards: Sustained Burn is turned off for the way into a corona that holds the target, from 1500 units before the entry point. With it on, the corona's wind is stronger than the fleet's thrust and pushes the fleet back out.
