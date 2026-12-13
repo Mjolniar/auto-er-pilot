@@ -41,7 +41,7 @@ final class BAObstacles {
     static void hazards(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, float gx, float gy, float gr, List<BAGeom.Circle> out) {
         float margin = BASettings.hazardMargin + fleet.getRadius();
         Vector2f q = new Vector2f();
-        for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
+        for (CampaignTerrainAPI terrain : terrain(loc)) {
           try {
             CampaignTerrainPlugin p = terrain.getPlugin();
             // pulsar beams: two turning arcs, as wide as the whole beam length (well over 10000 units), never a disc
@@ -111,7 +111,7 @@ final class BAObstacles {
         if (leg < 1f) return;
         boolean rocksOff = BAAbilities.noAsteroidImpacts(fleet);
         float m = fleet.getRadius() + 100f;
-        for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
+        for (CampaignTerrainAPI terrain : terrain(loc)) {
           try {
             CampaignTerrainPlugin p = terrain.getPlugin();
             if (!(p instanceof BaseRingTerrain) || !slowTerrain(p, fleet, rocksOff)) continue;
@@ -238,7 +238,27 @@ final class BAObstacles {
     }
 
     /** On load: IndEvo's shells are read again (after an error turned it off for the last save). */
+    /**
+     * The location's terrain list, copied from the game at most once per TERRAIN_NS and shared by the scans of a plan
+     * (hazards, the target's hazard, asteroids, slipstreams, RAT storms). Read only. Dropped on game load (shellsReset).
+     */
+    static List<CampaignTerrainAPI> terrain(LocationAPI loc) {
+        long now = System.nanoTime();
+        if (terrainList == null || terrainOf == null || terrainOf.get() != loc || now - terrainAt > TERRAIN_NS) {
+            terrainList = loc.getTerrainCopy();
+            terrainOf = new java.lang.ref.WeakReference<LocationAPI>(loc);
+            terrainAt = now;
+        }
+        return terrainList;
+    }
+    private static java.lang.ref.WeakReference<LocationAPI> terrainOf;
+    private static List<CampaignTerrainAPI> terrainList;
+    private static long terrainAt;
+    static final long TERRAIN_NS = 250000000L;
+
     static void shellsReset() {
+        terrainList = null;
+        terrainOf = null;
         indEvo = null;
         shellBad = false;
         shellTarget = null;
@@ -365,7 +385,7 @@ final class BAObstacles {
         Vector2f t = step.getLocation();
         Vector2f q = new Vector2f();
         BAGeom.Circle best = null;
-        for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
+        for (CampaignTerrainAPI terrain : terrain(loc)) {
           try {
             CampaignTerrainPlugin p = terrain.getPlugin();
             if (p == null || p instanceof HyperspaceTerrainPlugin || p instanceof SlipstreamTerrainPlugin2
@@ -413,7 +433,7 @@ final class BAObstacles {
         float r = fleet.getRadius();
         look = Math.min(look, MAX_LOOK);
         boolean rocksOff = BAAbilities.noAsteroidImpacts(fleet);
-        for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
+        for (CampaignTerrainAPI terrain : terrain(loc)) {
           try {
             CampaignTerrainPlugin p = terrain.getPlugin();
             if (!slowTerrain(p, fleet, rocksOff)) continue;

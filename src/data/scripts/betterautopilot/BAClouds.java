@@ -26,6 +26,8 @@ final class BAClouds {
     static final float KEEP = 1.05f;
     static final float CHECK_EVERY = 3f, GRID_EVERY = 300f;
     static final int MAX_NODES = 40000;
+    /** The furthest a route is planned ahead: it bounds the search (about 5,000 cells) and the time one search takes. */
+    static final float HORIZON = 60000f;
 
     private float[][] grid;
     private float x0, y0, cs;
@@ -126,6 +128,12 @@ final class BAClouds {
      */
     static float[] route(float[][] g, float x0, float y0, float cs, float px, float py, float bx, float by, float k,
                          float maxExtra, float saving) {
+        // a very long leg is planned as far as HORIZON along the line; the rest is planned as the fleet gets there
+        float whole = BAGeom.dist(px, py, bx, by);
+        if (whole > HORIZON) {
+            bx = px + (bx - px) * HORIZON / whole;
+            by = py + (by - py) * HORIZON / whole;
+        }
         float leg = BAGeom.dist(px, py, bx, by);
         float direct = lineCost(g, x0, y0, cs, px, py, bx, by, k);
         if (direct <= leg * (1f + saving)) return null;   // little or no cloud on the line
@@ -214,6 +222,16 @@ final class BAClouds {
         return out;
     }
 
+    /** Points past the last one a line passed that are still tried before the corner is set. */
+    static final int SMOOTH_MISS = 3;
+
+    /** The line from path point a to m holds no more cloud than the path between them. */
+    static boolean clear(float[][] g, float x0, float y0, float cs, float[] path, float[] pre, int a, int m, float k) {
+        float line = lineCost(g, x0, y0, cs, path[2 * a], path[2 * a + 1], path[2 * m], path[2 * m + 1], k)
+                - BAGeom.dist(path[2 * a], path[2 * a + 1], path[2 * m], path[2 * m + 1]);
+        return line <= (pre[m] - pre[a]) + 0.01f * cs;
+    }
+
     /**
      * The path with the points left out that a straight line passes with no more cloud (its corners stay). Cloud is compared,
      * not cost: a path over cells is longer than a line, and that slack would let the line cut a cloud corner.
@@ -233,10 +251,14 @@ final class BAClouds {
         count = 1;
         while (a < n - 1) {
             int next = a + 1;
-            for (int mIdx = n - 1; mIdx > a + 1; mIdx--) {
-                float line = lineCost(g, x0, y0, cs, path[2 * a], path[2 * a + 1], path[2 * mIdx], path[2 * mIdx + 1], k)
-                        - BAGeom.dist(path[2 * a], path[2 * a + 1], path[2 * mIdx], path[2 * mIdx + 1]);
-                if (line <= (pre[mIdx] - pre[a]) + 0.01f * cs) { next = mIdx; break; }
+            // the far end first (a clear run is one line), then forward from the anchor until the line stops passing
+            if (a + 1 < n - 1 && clear(g, x0, y0, cs, path, pre, a, n - 1, k)) next = n - 1;
+            else {
+                int miss = 0;
+                for (int mIdx = a + 2; mIdx < n && miss < SMOOTH_MISS; mIdx++) {
+                    if (clear(g, x0, y0, cs, path, pre, a, mIdx, k)) { next = mIdx; miss = 0; }
+                    else miss++;
+                }
             }
             out[2 * count] = path[2 * next];
             out[2 * count + 1] = path[2 * next + 1];

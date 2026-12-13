@@ -28,7 +28,7 @@ final class BASlip {
 
     static List<SlipstreamTerrainPlugin2> streams(LocationAPI loc) {
         List<SlipstreamTerrainPlugin2> out = new ArrayList<SlipstreamTerrainPlugin2>();
-        for (CampaignTerrainAPI t : loc.getTerrainCopy()) {
+        for (CampaignTerrainAPI t : BAObstacles.terrain(loc)) {
             if (t.getPlugin() instanceof SlipstreamTerrainPlugin2) out.add((SlipstreamTerrainPlugin2) t.getPlugin());
         }
         return out;
@@ -71,8 +71,11 @@ final class BASlip {
      * the stream fades (brightness under 0.3) or ends. Stream speed: the game's wind burn (burn level x width speed mult x
      * brightness) plus the fleet's burn above its slowest ship; with reverse polarity upstream at the game's 0.75 of that.
      */
+    private static final float[] RIDE_X = new float[MAX], RIDE_Y = new float[MAX], RIDE_STEP = new float[MAX], RIDE_SPEED = new float[MAX];
+
     static float[] ride(SlipstreamTerrainPlugin2 s, float d, boolean reverse, CampaignFleetAPI fleet, float tx, float ty, float vf) {
-        float[] x = new float[MAX], y = new float[MAX], step = new float[MAX], speed = new float[MAX];
+        // scratch arrays (one thread, filled and read to n within this call)
+        float[] x = RIDE_X, y = RIDE_Y, step = RIDE_STEP, speed = RIDE_SPEED;
         float bonus = Math.max(0f, fleet.getFleetData().getBurnLevel() - fleet.getFleetData().getMinBurnLevel());
         float total = s.getTotalLength();
         int n = 0;

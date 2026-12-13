@@ -90,7 +90,7 @@ final class BAStorms {
         if (ratNoneIn != null && ratNoneIn.get() == loc && nowNs - ratNoneAt < RAT_RECHECK_NS) return -1f;
         // the location's RAT storm terrain (looked up each plan: nothing of a save is kept in static fields)
         List<CampaignTerrainPlugin> ratHere = new ArrayList<CampaignTerrainPlugin>();
-        for (CampaignTerrainAPI t : loc.getTerrainCopy()) {
+        for (CampaignTerrainAPI t : BAObstacles.terrain(loc)) {
             CampaignTerrainPlugin p = t.getPlugin();
             if (p != null && ratClass.isInstance(p)) ratHere.add(p);
         }

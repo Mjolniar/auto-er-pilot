@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.53
+- Storms: The route around deep hyperspace is planned 60,000 units ahead at most. The rest of a longer leg is planned on the way.
+- Performance: The route search takes less time. Path smoothing checks each corner forward from the last one.
+- Performance: The terrain list of a location is read once per 0.25 seconds and shared by the hazard, asteroid, slipstream and storm scans.
+- Performance: The slipstream ride estimate reuses its arrays.
+- Performance: The pulsar beam check at a wormhole exit runs once per 0.25 seconds while the fleet waits at the terminus.
+
 ## 0.1.52
 - Jump points: Fixed the fleet jumping back out when the course ends at the jump point it just arrived through. The course ends there.
 - Arrival: A course to a point on the map ends when the fleet reaches the point.

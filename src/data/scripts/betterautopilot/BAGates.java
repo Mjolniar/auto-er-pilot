@@ -95,6 +95,19 @@ public final class BAGates {
     static float waited;
     /** Game clock when the wait for a wormhole exit in a pulsar beam began (0: none). Capped at BAJumpWait.MAX_DAYS. */
     static long beamSince;
+    /** The wormhole exit beam check, looked up at most once per BEAM_NS while the fleet waits at the terminus. */
+    private static long beamCheckedNs;
+    private static boolean beamLast;
+    static final long BEAM_NS = 250000000L;
+
+    private static boolean exitInBeam(CampaignFleetAPI fleet) {
+        long now = System.nanoTime();
+        if (now - beamCheckedNs > BEAM_NS) {
+            beamCheckedNs = now;
+            beamLast = BAJumpWait.inBeam(exit(), fleet.getRadius());
+        }
+        return beamLast;
+    }
     /** Seconds before a new course is planned, after one was laid in during a transit (the jump has a delay). */
     static float holdPlan;
     static final float PLAN_HOLD = 5f;
@@ -221,7 +234,7 @@ public final class BAGates {
                 SectorEntityToken it = fleet.getInteractionTarget();
                 if (it != entry() && it != null) { waited = 0f; return; }
                 // a wormhole exit in a pulsar beam: wait like at a jump point (BAJumpWait); the arrival dialog still works
-                if (wormhole && BASettings.jumpPulsarWait && exit() != null && BAJumpWait.inBeam(exit(), fleet.getRadius())) {
+                if (wormhole && BASettings.jumpPulsarWait && exit() != null && exitInBeam(fleet)) {
                     if (beamSince == 0L) beamSince = Global.getSector().getClock().getTimestamp();
                     if (Global.getSector().getClock().getElapsedDaysSince(beamSince) <= BAJumpWait.MAX_DAYS) {
                         waited = 0f;
