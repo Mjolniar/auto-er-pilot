@@ -78,16 +78,28 @@ final class BAStorms {
         return ratClass != null;
     }
 
+    private static java.lang.ref.WeakReference<LocationAPI> ratNoneIn;
+    private static long ratNoneAt;
+    static final long RAT_RECHECK_NS = 3000000000L;
+
     /** Distance along the ray (unit dx, dy) to the first point in an active RAT storm cell within r; -1 when none. */
     static float ratAhead(LocationAPI loc, float px, float py, float dx, float dy, float maxDist, float r) {
         if (!ratOn() || loc == null) return -1f;
+        // a location with none of RAT's storm terrain is looked at again after RAT_RECHECK_NS
+        long nowNs = System.nanoTime();
+        if (ratNoneIn != null && ratNoneIn.get() == loc && nowNs - ratNoneAt < RAT_RECHECK_NS) return -1f;
         // the location's RAT storm terrain (looked up each plan: nothing of a save is kept in static fields)
         List<CampaignTerrainPlugin> ratHere = new ArrayList<CampaignTerrainPlugin>();
         for (CampaignTerrainAPI t : loc.getTerrainCopy()) {
             CampaignTerrainPlugin p = t.getPlugin();
             if (p != null && ratClass.isInstance(p)) ratHere.add(p);
         }
-        if (ratHere.isEmpty()) return -1f;
+        if (ratHere.isEmpty()) {
+            ratNoneIn = new java.lang.ref.WeakReference<LocationAPI>(loc);
+            ratNoneAt = nowNs;
+            return -1f;
+        }
+        ratNoneIn = null;
         Vector2f q = new Vector2f();
         maxDist = Math.min(maxDist, BAObstacles.MAX_LOOK);
         try {

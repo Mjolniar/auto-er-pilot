@@ -76,6 +76,7 @@ public final class BAJump {
         // into a system from hyperspace, or out of a system into hyperspace; other links keep the dialog
         if (into == exit.getContainingLocation().isHyperspace()) return false;
         String name = exit.getContainingLocation().getName();
+        if (BAScript.justArrivedAt(jp)) { LOG.info("Auto-er Pilot: jump dialog kept for " + name + ": the course ended at this jump point"); return false; }
         if (jp.isWormhole()) return false;
         if (jp.getMemoryWithoutUpdate().getBoolean(JumpPointInteractionDialogPluginImpl.UNSTABLE_KEY)) return false;
         if (TutorialMissionIntel.isTutorialInProgress()) return false;

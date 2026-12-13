@@ -51,6 +51,16 @@ public class BAScript implements EveryFrameScript {
     private Object stickyKey;
     private int stickySide;
     private boolean wasInSlip;
+    /** Long hyperspace legs: the way around deep hyperspace. */
+    private final BAClouds clouds = new BAClouds();
+    private SectorEntityToken cloudNoted;
+    /** The fleet was in a jump last frame (arrivedByJump). */
+    private boolean wasJumping;
+    /** The jump point a course ended at on arrival through it, and when (System.nanoTime): no jump without the dialog there right after. */
+    private static java.lang.ref.WeakReference<SectorEntityToken> arrivedAt;
+    private static long arrivedNs;
+    static final long ARRIVED_NS = 5000000000L;
+    static final float ARRIVED_REACH = 300f;
     private float slipExitLeft;
     private SlipstreamTerrainPlugin2 entering;
     private String lastError;
@@ -58,6 +68,8 @@ public class BAScript implements EveryFrameScript {
     private float errorPause;
     static final float ERROR_PAUSE = 5f;
     private float statusIn = 0f;
+    /** The first status line of a target comes after its first state line (the state is held for NOTE_HOLD first). */
+    static final float STATUS_FIRST = 1.5f;
     private final String[] idleWhy = new String[1];
     /**
      * Seconds since this script last sent goSlowOneFrame. Tells the game's go-slow key apart from this script's slow-down:
@@ -184,6 +196,11 @@ public class BAScript implements EveryFrameScript {
         }
         abilities.track(fleet);
         if (sector.isPaused()) return;
+        // out of a jump onto the jump point the course ends at: the trip is over (the game would open its dialog there, and
+        // the jump without the dialog would send the fleet back out)
+        boolean jumping = fleet.isInHyperspaceTransition();
+        if (wasJumping && !jumping) arrivedByJump(fleet, ui);
+        wasJumping = jumping;
         // a Transverse Jump out of a pulsar beam under way: followed before the hand-off checks (the jump slows the fleet)
         if (escape.busy() && escape.check(fleet, ui, null, 0f, amount, abilities)) { idle("not steering: Transverse Jump out of a pulsar beam"); return; }
         if (hold.check(fleet, ui, abilities, escape.busy())) { idle("not steering: waiting after a Transverse Jump"); return; }
@@ -220,9 +237,10 @@ public class BAScript implements EveryFrameScript {
         // the way are steered around (hazardOnly)
         boolean hazardSteer = false;
         if (step != null && !BATargets.on(checkedCategory)) {
-            idleWhy[0] = "target " + name(step) + " (" + BATargets.NAMES[checkedCategory] + ") is switched off in Targets";
+            // the texts are for the debug log only
+            if (BASettings.debug) idleWhy[0] = "target " + name(step) + " (" + BATargets.NAMES[checkedCategory] + ") is switched off in Targets";
             hazardSteer = hazardOnly(fleet, step, amount);
-            if (hazardSteer) idleWhy[0] = hoWhy + " only; " + idleWhy[0];
+            if (hazardSteer && BASettings.debug) idleWhy[0] = hoWhy + " only; " + idleWhy[0];
             step = null;
         } else hoStep = null;
         if (step == null) {
@@ -230,7 +248,7 @@ public class BAScript implements EveryFrameScript {
             if (abilities.rpMine && rpHold <= 0f && !Misc.isInsideSlipstream(fleet)) {
                 abilities.rpOff(fleet.getAbility(BAAbilities.RP), "steering stopped");
             }
-            idle((hazardSteer ? "" : "not steering: ") + idleWhy[0]);
+            idle(!BASettings.debug ? "" : (hazardSteer ? "" : "not steering: ") + idleWhy[0]);
             return;
         }
         if (step != lastStep) {
@@ -241,8 +259,10 @@ public class BAScript implements EveryFrameScript {
             entering = null;
             cross.reset();
             lastStorm = null;
+            clouds.reset();
+            cloudNoted = null;
             abilities.newTarget(fleet, step);
-            statusIn = 0f;
+            statusIn = STATUS_FIRST;
             listObstacles = true;
             if (BASettings.debug) LOG.info("Auto-er Pilot: target " + name(step)
                     + (ui.isFollowingDirectCommand() ? " (clicked)" : " (course)"));
@@ -485,6 +505,33 @@ public class BAScript implements EveryFrameScript {
         hoWhy = r.around != null ? "around " + BAObstacles.name(r.around) : "around the hazard to " + name(step);
     }
 
+    /** Pure: the fleet has arrived at a point on the map (a course target with no entity). */
+    static boolean atPoint(boolean point, float dist, float speed) { return point && dist < POINT_REACH && speed < POINT_SPEED; }
+    static final float POINT_REACH = 20f, POINT_SPEED = 30f;
+
+    /** Pure: a fleet just out of a jump is at the jump point its course ends at. */
+    static boolean atCourseEnd(boolean courseIsJumpPoint, boolean sameLocation, float dist, float targetRadius, float fleetRadius) {
+        return courseIsJumpPoint && sameLocation && dist <= targetRadius + fleetRadius + ARRIVED_REACH;
+    }
+
+    private void arrivedByJump(CampaignFleetAPI fleet, CampaignUIAPI ui) {
+        SectorEntityToken c = ui.getUltimateCourseTarget();
+        if (c == null || BAGates.goal() != null && BAGates.goal() != c) return;
+        boolean same = c.getContainingLocation() != null && c.getContainingLocation() == fleet.getContainingLocation();
+        if (!atCourseEnd(c instanceof com.fs.starfarer.api.campaign.JumpPointAPI, same,
+                same ? Misc.getDistance(fleet.getLocation(), c.getLocation()) : 0f, c.getRadius(), fleet.getRadius())) return;
+        arrivedAt = new java.lang.ref.WeakReference<SectorEntityToken>(c);
+        arrivedNs = System.nanoTime();
+        ui.clearLaidInCourse();
+        if (fleet.getInteractionTarget() == c) fleet.setInteractionTarget(null);
+        LOG.info("Auto-er Pilot: arrived at " + name(c) + " through its jump; course ended");
+    }
+
+    /** True right after a course ended at jp on arrival through it. */
+    static boolean justArrivedAt(SectorEntityToken jp) {
+        return jp != null && arrivedAt != null && arrivedAt.get() == jp && System.nanoTime() - arrivedNs < ARRIVED_NS;
+    }
+
     /** Not steering: nothing is applied, and slipstream drift from an earlier stay is not corrected later. */
     private void idle(String why) {
         slow = false;
@@ -505,6 +552,7 @@ public class BAScript implements EveryFrameScript {
     }
 
     private void note(String why) {
+        if (!BASettings.debug) return;
         if (why.equals(state)) { pending = null; return; }
         if (!why.equals(pending)) { pending = why; pendingSince = clock; return; }
         if (clock - pendingSince < NOTE_HOLD) return;
@@ -629,6 +677,14 @@ public class BAScript implements EveryFrameScript {
 
         // final approach: the game's own, slowed down in asteroids
         else if (wait == null && BAGeom.dist(px, py, tx, ty) < step.getRadius() + fleet.getRadius() + 400f) {
+            // a point on the map (no entity): nothing to dock with, so the course ends once the fleet is there
+            if (atPoint(pointToken(step), BAGeom.dist(px, py, tx, ty), speed)) {
+                endCourse(fleet, step);
+                if (fleet.getInteractionTarget() == step) fleet.setInteractionTarget(null);
+                LOG.info("Auto-er Pilot: arrived at " + name(step) + "; course ended");
+                note("arrived");
+                return;
+            }
             if (rocks && asteroidsAhead(loc, fleet, px, py, tx, ty, speed, vf, brake)) { slow = true; slowText = "asteroids: moving slowly"; why = slowText; }
             why = holdSlow(why, slowText);
             note(slow ? why : "final approach");
@@ -804,6 +860,24 @@ public class BAScript implements EveryFrameScript {
             abilities.rpOff(rpOwn, "out of the slipstream");
         }
 
+        // a long hyperspace leg: around deep hyperspace when that is quicker than the storm slow-down through it (BAClouds)
+        boolean cloudTurn = false;
+        if (h != null && BASettings.storms && BASettings.stormRoute && !away && !slipBusy && !crossing && !riding) {
+            float[] cw = clouds.waypoint(h, step, px, py, bx, by, vf / Math.max(1f, slowV), BASettings.stormDetourShare / 100f, PLAN_EVERY);
+            if (cw != null) {
+                bx = cw[0];
+                by = cw[1];
+                away = true;
+                cloudTurn = true;
+                why = "around deep hyperspace";
+                if (BASettings.debug && cloudNoted != step) {
+                    cloudNoted = step;
+                    LOG.info("Auto-er Pilot: route around deep hyperspace to " + name(step) + ": " + Math.round(clouds.extra)
+                            + " units longer, about " + Math.round(clouds.saved * 100f) + " percent quicker");
+                }
+            }
+        }
+
         // obstacles
         List<BAGeom.Circle> circles = new ArrayList<BAGeom.Circle>();
         if (BASettings.hazards) {
@@ -913,7 +987,7 @@ public class BAScript implements EveryFrameScript {
         }
         // around a corona, star or black hole, out of one, or to the entry point of one: the acceleration goes against the
         // speed error, so speed toward the hazard goes first (the fleet turns slowly with Sustained Burn on)
-        boolean hazardTurn = toEntry || (r.around != null && ("hazard".equals(r.around.kind) || "star".equals(r.around.kind)));
+        boolean hazardTurn = toEntry || cloudTurn || (r.around != null && ("hazard".equals(r.around.kind) || "star".equals(r.around.kind)));
         if (hazardTurn && in == null && !crossing && slipExitLeft <= 0f && speed > 50f) {
             float l = Math.max(1f, BAGeom.dist(px, py, wx, wy));
             float wantX = (wx - px) / l * vf, wantY = (wy - py) / l * vf;

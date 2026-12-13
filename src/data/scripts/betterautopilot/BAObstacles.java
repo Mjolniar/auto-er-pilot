@@ -152,7 +152,11 @@ final class BAObstacles {
      * Moving dangers for the route (not for a stop point outside a hazard, which they would turn around the circle):
      * Industrial Evolution's mortar shell landing points and meteors.
      */
+    /** Fleets further off than this are not looked at by strongerNear (a burn of 30 for 8 seconds is 4800 units). */
+    static final float FAR_FLEET = 12000f;
+
     static void moving(LocationAPI loc, CampaignFleetAPI fleet, SectorEntityToken step, List<BAGeom.Circle> out) {
+        if (loc == null || loc.isHyperspace()) return;   // Industrial Evolution's shells and meteors are in star systems only
         shells(loc, fleet, step, out);
         meteors(loc, fleet, step, out);
     }
@@ -298,8 +302,10 @@ final class BAObstacles {
         for (CampaignFleetAPI f : loc.getFleets()) {
             if (f == fleet || f.isPlayerFleet()) continue;
             Vector2f c = f.getLocation();
+            float fd = BAGeom.dist(p.x, p.y, c.x, c.y);
+            if (fd > FAR_FLEET) continue;   // no fleet covers this in the time looked at
             float reach = Math.max(1f, f.getTravelSpeed()) * seconds + f.getRadius() + fleet.getRadius();
-            if (BAGeom.dist(p.x, p.y, c.x, c.y) > reach) continue;
+            if (fd > reach) continue;
             if (f.getBattle() != null || f.isStationMode()) continue;
             if (!f.isHostileTo(fleet)) continue;
             if (f.getMemoryWithoutUpdate().getBoolean(MemFlags.MEMORY_KEY_MAKE_NON_AGGRESSIVE)) continue;

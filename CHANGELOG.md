@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.52
+- Jump points: Fixed the fleet jumping back out when the course ends at the jump point it just arrived through. The course ends there.
+- Arrival: A course to a point on the map ends when the fleet reaches the point.
+- Storms: Added a route around deep hyperspace for hyperspace legs over 8000 units. It is taken when it is at least 8 percent quicker than the straight line with the storm slow-down, within the storm detour limit. New setting: Go around deep hyperspace, on by default.
+- Performance: Keys are read once per 5 ms in place of once per game update (255 reads each).
+- Performance: The Random Assortment of Things storm scan is skipped in locations with none of its storm terrain.
+- Performance: Industrial Evolution shell and meteor scans are skipped in hyperspace. Far fleets are skipped before their speed is read.
+- Performance: Log texts for the idle states are built only with the debug log on.
+- Log: Fixed a second Sustained Burn line (turned off by the game or another ability) after the mod turned it off itself.
+- Log: The first status line of a target comes after its first state line.
+
 ## 0.1.51
 - Capital key: The default key is Home. The setting has a new id (ba_capitalHotkey), so installs that ran 0.1.50 get Home too.
 

@@ -113,10 +113,15 @@ final class BAAbilities {
                 || k == Keyboard.KEY_LMENU || k == Keyboard.KEY_RMENU || k == Keyboard.KEY_SPACE;
     }
 
+    private long polledNs;
+    static final long POLL_NS = 5000000L;
+
     /** Every frame, also while paused: key and mouse presses, and Sustained Burn turning on or off. */
     void track(CampaignFleetAPI fleet) {
         long now = System.nanoTime();
-        try {
+        // the game runs this several times a frame while fast-forwarding: the keys are read once per POLL_NS
+        if (now - polledNs >= POLL_NS) try {
+            polledNs = now;
             for (int k = 1; k < keys.length; k++) {
                 boolean d = Keyboard.isKeyDown(k);
                 if (d && !keys[k] && !ignoredKey(k)) inputAt = now;
@@ -130,7 +135,6 @@ final class BAAbilities {
         } catch (Throwable t) { /* no input devices */ }
 
         AbilityPlugin act = activeSB(fleet);
-        AbilityPlugin sb = act != null ? act : sustainedBurn(fleet);
         boolean on = act != null;
         if (on && !sbWas) {
             if (!sbOnHere) {   // the player (or the game) turned it on
@@ -141,6 +145,7 @@ final class BAAbilities {
             sbRestore = false;
         }
         if (!on && sbWas) {
+            AbilityPlugin sb = sustainedBurn(fleet);
             // not while a dialog is open or in a battle: the game turns it off there, and the hotkey does nothing
             boolean byPlayer = !sbOffHere && now - inputAt < INPUT_WINDOW_NS && !otherActive(fleet, sb)
                     && !Global.getSector().getCampaignUI().isShowingDialog() && fleet.getBattle() == null;
@@ -150,6 +155,7 @@ final class BAAbilities {
                 BAScript.LOG.info("Auto-er Pilot: Sustained Burn turned off by the game right after it was turned on; next try in "
                         + Math.round(QUICK_OFF_WAIT) + " seconds");
             }
+            boolean here = sbOffHere;
             sbOffHere = false;
             if (byPlayer) {
                 sbPlayerOff = true;
@@ -157,7 +163,8 @@ final class BAAbilities {
                 // (not for a fleet: the save would keep it after it despawns)
                 if (target != null && !(target instanceof CampaignFleetAPI)) fleet.getMemoryWithoutUpdate().set(SB_OFF_FOR, target);
             }
-            if (BASettings.debug) {
+            // turned off here (sbOff): that line is already written
+            if (BASettings.debug && !here) {
                 BAScript.LOG.info("Auto-er Pilot: Sustained Burn turned off" + (byPlayer ? " by the player" : " by the game or another ability"));
             }
         }
@@ -252,12 +259,12 @@ final class BAAbilities {
         // with the setting off, only Sustained Burn that sbOff turned off for a slipstream is turned back on
         if ((!BASettings.keepSB && !sbRestore) || sbPlayerOff || sbRetryIn > 0f) return;
         if (quiet && !riding) return;
+        if (distance < SB_MIN_DISTANCE) return;
         // no fuel in hyperspace: the game's Sustained Burn is not usable then; modded kinds may not check it
         if (fleet.isInHyperspace() && fleet.getCargo().getFuel() <= 0f) return;
         AbilityPlugin sb = sustainedBurn(fleet);
         if (sb == null || sb.isActiveOrInProgress() || !sb.isUsable() || activeSB(fleet) != null) return;
         if (otherActive(fleet, sb)) return;
-        if (distance < SB_MIN_DISTANCE) return;
         float seconds;
         String where;
         if (riding) {

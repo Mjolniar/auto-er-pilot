@@ -17,6 +17,8 @@ public final class BASettings {
     public static boolean enabled = true;
     public static boolean storms = true, stormDetour = true;
     public static int stormDetourShare = 15;
+    /** Long hyperspace legs go around deep hyperspace when that is quicker (BAClouds). */
+    public static boolean stormRoute = true;
     public static boolean slipExit = true, slipUse = true;
     public static int slipAngle = 45, slipSaving = 10;
     public static boolean slipReverse = true, slipReverseInside = true, slipAvoid = true;
@@ -78,6 +80,7 @@ public final class BASettings {
         storms = bool("ba_storms", true);
         stormDetour = bool("ba_stormDetour", true);
         stormDetourShare = clamp(integer("ba_stormDetourShare", 15), 0, 100);
+        stormRoute = bool("ba_stormRoute", true);
         slipExit = bool("ba_slipExit", true);
         slipUse = bool("ba_slipUse", true);
         slipAngle = clamp(integer("ba_slipAngle", 45), 5, 90);
@@ -114,7 +117,7 @@ public final class BASettings {
         }
         targets = t;
         LOG.info("Auto-er Pilot: settings from " + (useLuna ? "LunaLib" : FILE) + ": enabled " + enabled
-                + ", storms " + storms + ", storm detour " + stormDetour + " (" + stormDetourShare + " percent)"
+                + ", storms " + storms + ", storm detour " + stormDetour + " (" + stormDetourShare + " percent, deep hyperspace route " + stormRoute + ")"
                 + ", slipstream exit " + slipExit + ", slipstream use " + slipUse + " (" + slipAngle + " degrees, " + slipSaving + " percent), reverse polarity " + slipReverse + " (inside " + slipReverseInside + "), avoid wrong-way slipstreams " + slipAvoid
                 + ", keep sustained burn " + keepSB
                 + ", hazards " + hazards + " (" + hazardMargin + ")"

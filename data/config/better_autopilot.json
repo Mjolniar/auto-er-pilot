@@ -6,6 +6,7 @@
   "ba_storms": true,
   "ba_stormDetour": true,
   "ba_stormDetourShare": 15,
+  "ba_stormRoute": true,
   "ba_slipExit": true,
   "ba_slipUse": true,
   "ba_slipAngle": 45,
