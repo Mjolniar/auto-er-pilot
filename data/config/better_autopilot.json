@@ -54,7 +54,7 @@
   "ba_tSalvage": false,
   "ba_tObjectives": false,
   "ba_tStable": false,
-  "ba_tBeacons": false,
+  "ba_tBeaconsOn": true,
   "ba_tOther": false,
   "ba_tJumpPoints": true,
   "ba_tGates": true,

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.54
+- Targets: Fixed the steering stopping in hyperspace on a course to a warning beacon. Warning beacons are on by default. The switch has a new id (ba_tBeaconsOn), so a value saved before 0.1.54 no longer keeps them off.
+
 ## 0.1.53
 - Storms: The route around deep hyperspace is planned 60,000 units ahead at most. The rest of a longer leg is planned on the way.
 - Performance: The route search takes less time. Path smoothing checks each corner forward from the last one.

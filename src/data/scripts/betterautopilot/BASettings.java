@@ -36,14 +36,14 @@ public final class BASettings {
     /** The capital key (BACapital), an LWJGL key code. 199 is Home; 0 is no key. Id ba_capitalHotkey since 0.1.51 (ba_capitalKey held the 0.1.50 default, the right bracket). */
     public static int capitalKey = 199;
 
-    /** The Targets tab, one switch per BATargets category (same order). Defaults: what it steered for before 0.1.28, plus stations (0.1.44). */
+    /** The Targets tab, one switch per BATargets category (same order). Defaults: what it steered for before 0.1.28, plus stations (0.1.44) and warning beacons (0.1.54). */
     static final String[] TARGET_IDS = {
             "ba_tPlanets", "ba_tColonies", "ba_tStars",
             "ba_tStationsOn", "ba_tAbandoned", "ba_tResearch", "ba_tMining", "ba_tHabitats",
             "ba_tWrecks", "ba_tCaches", "ba_tDebris",
             "ba_tProbes", "ba_tSurveyShips", "ba_tMotherships", "ba_tCryosleepers", "ba_tGatehaulers", "ba_tHypershunts",
             "ba_tSalvage",
-            "ba_tObjectives", "ba_tStable", "ba_tBeacons", "ba_tOther",
+            "ba_tObjectives", "ba_tStable", "ba_tBeaconsOn", "ba_tOther",
             "ba_tJumpPoints", "ba_tGates", "ba_tSystems",
             "ba_tHostile", "ba_tFleets"};
     static final boolean[] TARGET_DEFAULTS = {
@@ -52,7 +52,7 @@ public final class BASettings {
             false, false, false,
             false, false, false, false, false, false,
             false,
-            false, false, false, false,
+            false, false, true, false,
             true, true, true,
             false, false};
     public static boolean[] targets = TARGET_DEFAULTS.clone();
