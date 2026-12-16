@@ -25,8 +25,8 @@ final class BAAbilities {
     /**
      * Burn variants of other mods, used when the fleet has them. SEEKER's Enhanced Sustained Burn and Enhanced Emergency
      * Burn take the game's abilities' places on the ability bar. RAT's Abyssal Burn: 75 percent more burn (the game's
-     * Sustained Burn: 100), acceleration x0.35 (x0.2), less detection, made for the Abyssal Depths; it cancels any go-slow
-     * while it is on.
+     * Sustained Burn: 100), acceleration x0.35 (x0.2), less detection, made for the Abyssal Depths; it drops
+     * a go-slow request while it is on, unless the go-slow key is held (BASlowKeeper).
      */
     static final String SB_SEEKER = "SKR_sustained_burn", SB_ABYSS = "rat_abyssal_burn";
     static final String EB = "emergency_burn", EB_SEEKER = "SKR_emergency_burn";
@@ -34,13 +34,16 @@ final class BAAbilities {
     static final String ABYSS_TAG = "rat_abyssal_depths";
     private static final String[] SB_ORDER = {SB_SEEKER, SB, SB_ABYSS}, SB_ORDER_ABYSS = {SB_ABYSS, SB_SEEKER, SB};
 
+    static boolean inDepths(CampaignFleetAPI fleet) {
+        return fleet.getContainingLocation() != null && fleet.getContainingLocation().hasTag(ABYSS_TAG);
+    }
+
     /**
      * The Sustained Burn the steering turns on: in the Abyssal Depths, Abyssal Burn first; elsewhere Enhanced Sustained
      * Burn, then the game's, then Abyssal Burn (less top speed).
      */
     static AbilityPlugin sustainedBurn(CampaignFleetAPI fleet) {
-        boolean abyss = fleet.getContainingLocation() != null && fleet.getContainingLocation().hasTag(ABYSS_TAG);
-        for (String id : abyss ? SB_ORDER_ABYSS : SB_ORDER) {
+        for (String id : inDepths(fleet) ? SB_ORDER_ABYSS : SB_ORDER) {
             AbilityPlugin a = fleet.getAbility(id);
             if (a != null) return a;
         }
@@ -56,7 +59,7 @@ final class BAAbilities {
         return null;
     }
 
-    /** Abyssal Burn is on: it cancels the go-slow, so it goes off while the steering slows the fleet. */
+    /** Abyssal Burn: it drops a go-slow request unless the go-slow key is held down (BASlowKeeper). */
     static boolean cancelsSlow(AbilityPlugin a) {
         return a != null && SB_ABYSS.equals(a.getId());
     }
@@ -94,6 +97,8 @@ final class BAAbilities {
     static final float QUICK_OFF_WAIT = 60f;
     /** Shortest trip for Sustained Burn, in units (the NPC fleets' close range, where they turn it off). */
     static final float SB_MIN_DISTANCE = 2000f;
+    /** One change between Abyssal Burn and the other kinds per stay in or outside the Abyssal Depths. */
+    private boolean swapDepths, swapDone;
     /**
      * Shortest trip for Sustained Burn, in seconds at the current travel speed, on top of twice its spin-up time. With it
      * the fleet stops, then accelerates to about double speed at a fifth of its acceleration (about 5 seconds), so it
@@ -247,24 +252,35 @@ final class BAAbilities {
      * While the fleet flies itself to a target: turns Sustained Burn on when it is usable, no incompatible ability is
      * active or winding up (Go Dark, Emergency Burn and others the game does not allow with it), the player did not turn it off
      * during this target, and the straight trip is longer than SB_MIN_DISTANCE and takes more than twice its spin-up time
-     * plus SB_MIN_SECONDS. quiet: the steering is slowing down, in or near a slipstream, correcting drift after one, or
+     * plus SB_MIN_SECONDS. slow: the steering is slowing down (Abyssal Burn still starts then). busy: in or near a slipstream, correcting drift after one, or
      * a stronger hostile fleet is close by (turning it on stops the fleet). distance: to the target, or to the stop point
      * outside a hazard that holds the target.
      * riding: the fleet rides a slipstream with its flow. The game then keeps the fleet's speed when Sustained Burn starts
-     * (memory SB_NO_STOP and SB_NO_SLOW, set by the stream each frame), so quiet does not apply and the spin-up costs no
+     * (memory SB_NO_STOP and SB_NO_SLOW, set by the stream each frame), so slow and busy do not apply and the spin-up costs no
      * time; the trip must take more than SB_MIN_SECONDS at the current speed.
      */
-    void keepSustainedBurn(CampaignFleetAPI fleet, float distance, boolean quiet, boolean riding, float amount) {
+    void keepSustainedBurn(CampaignFleetAPI fleet, float distance, boolean slow, boolean busy, boolean riding, float amount) {
         if (sbRetryIn > 0f) sbRetryIn -= amount;
         // with the setting off, only Sustained Burn that sbOff turned off for a slipstream is turned back on
         if ((!BASettings.keepSB && !sbRestore) || sbPlayerOff || sbRetryIn > 0f) return;
-        if (quiet && !riding) return;
+        if (busy && !riding) return;
         if (distance < SB_MIN_DISTANCE) return;
         // no fuel in hyperspace: the game's Sustained Burn is not usable then; modded kinds may not check it
         if (fleet.isInHyperspace() && fleet.getCargo().getFuel() <= 0f) return;
-        AbilityPlugin sb = sustainedBurn(fleet);
-        if (sb == null || sb.isActiveOrInProgress() || !sb.isUsable() || activeSB(fleet) != null) return;
+        AbilityPlugin sb = sustainedBurn(fleet), cur = activeSB(fleet);
+        // Abyssal Burn starts while slowing for storms too: they cover most of the Abyssal Depths, and it starts in half a second
+        boolean abyss = cancelsSlow(sb);
+        if (slow && !riding && !abyss) return;
+        if (sb == null || sb.isActiveOrInProgress() || !sb.isUsable()) return;
+        // another kind is on: changed once after the fleet enters or leaves the Abyssal Depths, so the player's own pick after that stays
+        boolean depths = inDepths(fleet);
+        if (depths != swapDepths) { swapDepths = depths; swapDone = false; }
+        boolean swap = cur != null;
+        if (swap && (riding || swapDone || !(abyss || cancelsSlow(cur)))) return;
         if (otherActive(fleet, sb)) return;
+        // starting Abyssal Burn turns Go Dark off, which its tags do not tell
+        AbilityPlugin dark = abyss ? fleet.getAbility(GO_DARK) : null;
+        if (dark != null && dark.isActiveOrInProgress()) return;
         float seconds;
         String where;
         if (riding) {
@@ -275,16 +291,20 @@ final class BAAbilities {
             where = "riding a slipstream, trip of ";
         } else {
             float spinUp = sb.getSpec().getActivationDays() * Global.getSector().getClock().getSecondsPerDay();
-            seconds = distance / Math.max(10f, fleet.getTravelSpeed());
+            seconds = distance / Math.max(10f, slow ? Misc.getSpeedForBurnLevel(Misc.getGoSlowBurnLevel(fleet)) : fleet.getTravelSpeed());
             if (seconds <= spinUp * 2f + SB_MIN_SECONDS) return;
             where = "trip of ";
         }
-        sbOnHere = true;
+        if (swap) {
+            swapDone = true;
+            cur.deactivate();
+        }
+        sbOnHere = !swap;
         sb.activate();
         if (!sb.isActiveOrInProgress()) sbOnHere = false;
         else sbOnAt = System.nanoTime();
         sbRetryIn = 10f;
-        BAScript.LOG.info("Auto-er Pilot: Sustained Burn on (" + where + Math.round(seconds) + " seconds)");
+        BAScript.LOG.info("Auto-er Pilot: " + (abyss ? "Abyssal Burn" : "Sustained Burn") + (swap ? " on in place of " + cur.getSpec().getName() + " (" : " on (") + where + Math.round(seconds) + " seconds)");
     }
 
     /**

@@ -305,7 +305,7 @@ public class BAScript implements EveryFrameScript {
         Vector2f fp = fleet.getLocation();
         float left = BAGeom.dist(fp.x, fp.y, goalX, goalY);
         abilities.keepSustainedBurn(fleet, left,
-                slow || slipBusy || fleetNear || hazardIn || slipExitLeft > 0f || escape.inWind() || (fleet.isInHyperspace() && inStreamNow),
+                slow, slipBusy || fleetNear || hazardIn || slipExitLeft > 0f || escape.inWind() || (fleet.isInHyperspace() && inStreamNow),
                 rideSB, amount);
         if (BASettings.debug) {
             statusIn -= amount;
@@ -1038,10 +1038,10 @@ public class BAScript implements EveryFrameScript {
      * while Go Dark holds the fleet slow. An aim point that is not a finite number is never sent (it would be saved).
      */
     private void apply(CampaignFleetAPI fleet) {
-        // Abyssal Burn cancels the go-slow: off while the steering slows for storms or asteroids (back on later)
-        if (slow && BAAbilities.cancelsSlow(BAAbilities.activeSB(fleet))) abilities.sbOff(fleet, "Abyssal Burn cancels the slow-down");
         if (slow) {
-            fleet.goSlowOneFrame(false);
+            // Abyssal Burn stays on and the fleet still slows down, as with the go-slow key held (BASlowKeeper)
+            if (BAAbilities.cancelsSlow(BAAbilities.activeSB(fleet))) BASlowKeeper.request(fleet);
+            else fleet.goSlowOneFrame(false);
             slowSentAgo = 0f;
         }
         if (slow || darkSlow) {

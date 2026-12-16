@@ -17,6 +17,13 @@ public class BAModPlugin extends BaseModPlugin {
     }
 
     @Override
+    public void beforeGameSave() {
+        // a go-slow request waiting for the next update is not saved
+        try { BASlowKeeper.clear(Global.getSector().getPlayerFleet()); }
+        catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: go-slow request not removed before saving", t); }
+    }
+
+    @Override
     public void onGameLoad(boolean newGame) {
         if (!BASettings.load()) {
             Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: LunaLib settings not loaded; using " + BASettings.FILE);

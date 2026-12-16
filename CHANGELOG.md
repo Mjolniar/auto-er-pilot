@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.56
+- Abyssal Burn: Stays on while the fleet slows down for storms or asteroids. It was turned off for every slow-down, which kept it off for most of the Abyssal Depths.
+- Abyssal Burn: Turned on in the Abyssal Depths while slowing down for storms too. It is left off while Go Dark is on.
+- Abyssal Burn: Takes the place of Sustained Burn once after the fleet enters the Abyssal Depths. The normal one takes its place once after the fleet leaves.
+
 ## 0.1.55
 - Targets: Added Abyss objects, on by default: abyssal lights, wrecks, caches, beacons and anything else in abyssal hyperspace, and everything in Random Assortment of Things' Abyssal Depths. The fleet slows down for storms on the way. These were under the other switches, most of them off by default.
 - Targets: Planets, jump points, gates, star systems, map points and fleets in the abyss stay under their own switches.
