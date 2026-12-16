@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.55
+- Targets: Added Abyss objects, on by default: abyssal lights, wrecks, caches, beacons and anything else in abyssal hyperspace, and everything in Random Assortment of Things' Abyssal Depths. The fleet slows down for storms on the way. These were under the other switches, most of them off by default.
+- Targets: Planets, jump points, gates, star systems, map points and fleets in the abyss stay under their own switches.
+
 ## 0.1.54
 - Targets: Fixed the steering stopping in hyperspace on a course to a warning beacon. Warning beacons are on by default. The switch has a new id (ba_tBeaconsOn), so a value saved before 0.1.54 no longer keeps them off.
 

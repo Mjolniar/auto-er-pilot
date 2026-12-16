@@ -55,6 +55,7 @@
   "ba_tObjectives": false,
   "ba_tStable": false,
   "ba_tBeaconsOn": true,
+  "ba_tAbyss": true,
   "ba_tOther": false,
   "ba_tJumpPoints": true,
   "ba_tGates": true,

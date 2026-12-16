@@ -1,6 +1,6 @@
 fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
 ba_header,Auto-er Pilot,Header,Auto-er Pilot,,,,,
-ba_enabled,Enabled,Boolean,true,,"Steers your fleet while it's flying itself to something that's switched on in the Targets tab. By default that's planets, colonies, stars, stations, warning beacons, jump points, gates and star systems. Holding a mouse button, the go-slow key, Sensor Burst or Interdiction Pulse gives you control back for that moment.",,,
+ba_enabled,Enabled,Boolean,true,,"Steers your fleet while it's flying itself to something that's switched on in the Targets tab. By default that's planets, colonies, stars, stations, warning beacons, abyss objects, jump points, gates and star systems. Holding a mouse button, the go-slow key, Sensor Burst or Interdiction Pulse gives you control back for that moment.",,,
 ba_stormHeader,Hyperspace storms,Header,Hyperspace storms,,,,,
 ba_storms,Slow down in storms,Boolean,true,,"Slows down inside and just ahead of storming or signaling cells, then burns back up after. The game doesn't strike fleets that are moving slowly. Also works for Random Assortment of Things' storms in the Abyssal Depths.",,,
 ba_stormDetour,Steer around storms,Boolean,true,,"Goes around a storm on the way to the target if the detour is short enough. Otherwise it just slows down and goes through. Once it's in a storm or has to slow down for one, it goes straight through and doesn't hunt for a way around.",,,
@@ -67,6 +67,7 @@ ba_tObjectsHeader,Other objects,Header,Other objects,,,,,Targets
 ba_tObjectives,"Relays, buoys and arrays",Boolean,false,,"Comm relays, nav buoys and sensor arrays, makeshift ones too.",,,Targets
 ba_tStable,Stable locations,Boolean,false,,"Stable locations where you can build a relay, buoy or array.",,,Targets
 ba_tBeaconsOn,Warning beacons,Boolean,true,,The warning beacons in hyperspace next to dangerous systems.,,,Targets
+ba_tAbyss,Abyss objects,Boolean,true,,"Anything out in abyssal hyperspace, like abyssal lights, wrecks, caches and beacons, plus everything in Random Assortment of Things' Abyssal Depths. It slows down for the storms out there the same as anywhere else.",,,Targets
 ba_tOther,Everything else,Boolean,false,,"Anything that doesn't fit the other switches, like objects from other mods.",,,Targets
 ba_tTravelHeader,Travel,Header,Travel,,,,,Targets
 ba_tJumpPoints,Jump points,Boolean,true,,Jump points and wormhole termini.,,,Targets
