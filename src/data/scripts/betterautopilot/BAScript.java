@@ -83,6 +83,8 @@ public class BAScript implements EveryFrameScript {
     private final BAEscape escape = new BAEscape();
     /** A jump point whose exit is in a pulsar beam: the fleet waits short of it until the beam has passed. */
     private final BAJumpWait jumpWait = new BAJumpWait();
+    /** Pulsar beams on the way: fly on, wait for the beam to pass, or go by a point around the star (BABeams). */
+    private final BABeams.Steer beams = new BABeams.Steer();
     /** After a Transverse Jump the player used: the fleet waits until the player resumes the course. */
     private final BAHold hold = new BAHold();
     /** Crossing a slipstream that does not flow toward the target, without a usable Reverse Polarity. */
@@ -478,8 +480,18 @@ public class BAScript implements EveryFrameScript {
             }
         }
         if (into) abilities.sbOff(fleet, "the target is inside a corona or event horizon");
+        // pulsar beams, as in plan()
+        int beam = BABeams.GO;
+        if (BASettings.hazardPulsars && !(step instanceof CampaignFleetAPI)) {
+            float[] b = beams.aim(fleet, loc, step, name(step), bx, by, true, PLAN_EVERY);
+            if (b != null) {
+                bx = b[0];
+                by = b[1];
+                beam = (int) b[2];
+            }
+        }
         List<BAGeom.Circle> circles = new ArrayList<BAGeom.Circle>();
-        BAObstacles.hazards(loc, fleet, step, bx, by, toEntry ? 0f : step.getRadius(), circles);
+        BAObstacles.hazards(loc, fleet, step, bx, by, toEntry || beam != BABeams.GO ? 0f : step.getRadius(), circles);
         circles = BAGeom.merge(circles, px, py, bx, by);
         BAGeom.Route r = BAGeom.route(px, py, bx, by, circles, hoStickyKey, hoStickySide, STEP);
         if (r.around != null) {
@@ -487,10 +499,10 @@ public class BAScript implements EveryFrameScript {
             hoStickyKey = r.around.key;
         }
         // nothing in the way: the game's own autopilot
-        if (r.around == null && !toEntry) return;
+        if (r.around == null && !toEntry && beam == BABeams.GO) return;
         float wx = r.x, wy = r.y;
         float speed = v.length(), vf = Math.max(10f, fleet.getTravelSpeed()), accel = Math.max(1f, fleet.getAcceleration());
-        if (speed > 50f) {
+        if (speed > 50f && beam != BABeams.WAIT) {
             float l = Math.max(1f, BAGeom.dist(px, py, wx, wy));
             float wantX = (wx - px) / l * vf, wantY = (wy - py) / l * vf;
             if (BAGeom.angleBetween(v.x, v.y, wantX, wantY) > 8f) {
@@ -502,7 +514,9 @@ public class BAScript implements EveryFrameScript {
         hoAimX = wx;
         hoAimY = wy;
         hoSteer = true;
-        hoWhy = r.around != null ? "around " + BAObstacles.name(r.around) : "around the hazard to " + name(step);
+        hoWhy = r.around != null ? "around " + BAObstacles.name(r.around)
+                : beam == BABeams.WAIT ? "waiting: pulsar beam on the way to " + name(step)
+                : beam == BABeams.VIA ? "around the pulsar beam to " + name(step) : "around the hazard to " + name(step);
     }
 
     /** Pure: the fleet has arrived at a point on the map (a course target with no entity). */
@@ -564,6 +578,7 @@ public class BAScript implements EveryFrameScript {
     private void plan(CampaignFleetAPI fleet, SectorEntityToken step) {
         slow = false;
         override = false;
+        boolean nearBefore = fleetNear;
         fleetNear = false;
         rideSB = false;
         LocationAPI loc = fleet.getContainingLocation();
@@ -714,6 +729,21 @@ public class BAScript implements EveryFrameScript {
         } else entryFor = null;
         hazardIn = intoHazard;
         if (intoHazard) abilities.sbOff(fleet, "the target is inside a corona or event horizon");
+
+        // pulsar beams turn, so there is no circle to go around: the way to the goal is flown ahead in time against the
+        // turning beam (BABeams), and the fleet flies on, waits where it is, or goes by a point around the star
+        boolean beamAim = false, beamVia = false;
+        if (!hyper && BASettings.hazards && BASettings.hazardPulsars && wait == null && !(step instanceof CampaignFleetAPI)) {
+            float[] b = beams.aim(fleet, loc, step, name(step), bx, by, !nearBefore, PLAN_EVERY);
+            if (b != null) {
+                bx = b[0];
+                by = b[1];
+                away = true;
+                beamAim = true;
+                beamVia = b[2] == BABeams.VIA;
+                why = (b[2] == BABeams.WAIT ? "waiting: pulsar beam on the way to " : "around the pulsar beam to ") + name(step);
+            }
+        }
 
         boolean riding = false;
         if (in != null) {
@@ -882,7 +912,7 @@ public class BAScript implements EveryFrameScript {
         List<BAGeom.Circle> circles = new ArrayList<BAGeom.Circle>();
         if (BASettings.hazards) {
             // circles that hold the goal are left out: the target, or the entry point outside a hazard that holds the target
-            BAObstacles.hazards(loc, fleet, step, bx, by, toEntry ? 0f : step.getRadius(), circles);
+            BAObstacles.hazards(loc, fleet, step, bx, by, toEntry || beamAim ? 0f : step.getRadius(), circles);
             BAObstacles.moving(loc, fleet, step, circles);
         }
         // asteroid belts and fields quicker to go around than to cross slowly
@@ -985,9 +1015,9 @@ public class BAScript implements EveryFrameScript {
                 why = why + ", slipstream drift correction";
             } else slipExitLeft = 0f;
         }
-        // around a corona, star or black hole, out of one, or to the entry point of one: the acceleration goes against the
+        // around a corona, star, black hole or pulsar beam, out of one, or to the entry point of one: the acceleration goes against the
         // speed error, so speed toward the hazard goes first (the fleet turns slowly with Sustained Burn on)
-        boolean hazardTurn = toEntry || cloudTurn || (r.around != null && ("hazard".equals(r.around.kind) || "star".equals(r.around.kind)));
+        boolean hazardTurn = toEntry || cloudTurn || beamVia || (r.around != null && ("hazard".equals(r.around.kind) || "star".equals(r.around.kind)));
         if (hazardTurn && in == null && !crossing && slipExitLeft <= 0f && speed > 50f) {
             float l = Math.max(1f, BAGeom.dist(px, py, wx, wy));
             float wantX = (wx - px) / l * vf, wantY = (wy - py) / l * vf;

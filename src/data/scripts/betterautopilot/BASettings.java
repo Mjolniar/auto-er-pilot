@@ -24,6 +24,8 @@ public final class BASettings {
     public static boolean slipReverse = true, slipReverseInside = true, slipAvoid = true;
     public static boolean keepSB = true;
     public static boolean hazards = true;
+    /** Parts of "Steer around hazards": star coronas and stars; pulsar beams (BABeams). Black holes go with the main switch. */
+    public static boolean hazardCoronas = true, hazardPulsars = false;
     public static int hazardMargin = 300;
     public static boolean fleets = true;
     public static float fleetMargin = 1f;
@@ -93,6 +95,8 @@ public final class BASettings {
         slipAvoid = bool("ba_slipAvoid", true);
         keepSB = bool("ba_keepSB", true);
         hazards = bool("ba_hazards", true);
+        hazardCoronas = bool("ba_hazardCoronas", true);
+        hazardPulsars = bool("ba_hazardPulsars", false);
         hazardMargin = clamp(integer("ba_hazardMargin", 300), 0, 3000);
         fleets = bool("ba_fleets", true);
         fleetMargin = (float) Math.max(0.1, Math.min(10.0, dbl("ba_fleetMargin", 1.0)));
@@ -122,7 +126,7 @@ public final class BASettings {
                 + ", storms " + storms + ", storm detour " + stormDetour + " (" + stormDetourShare + " percent, deep hyperspace route " + stormRoute + ")"
                 + ", slipstream exit " + slipExit + ", slipstream use " + slipUse + " (" + slipAngle + " degrees, " + slipSaving + " percent), reverse polarity " + slipReverse + " (inside " + slipReverseInside + "), avoid wrong-way slipstreams " + slipAvoid
                 + ", keep sustained burn " + keepSB
-                + ", hazards " + hazards + " (" + hazardMargin + ")"
+                + ", hazards " + hazards + " (" + hazardMargin + ", coronas " + hazardCoronas + ", pulsar beams " + hazardPulsars + ")"
                 + ", fleets " + fleets + " (x" + fleetMargin + ", " + fleetClearance + ")"
                 + ", asteroids " + asteroidsSlow + " (detour " + asteroidDetour + "), wind burn " + windBurn + ", wait after Transverse Jump " + holdAfterJump + ", wait out pulsar beams at jump exits " + jumpPulsarWait + ", pulsar escape " + pulsarEscape + ", jump without dialog " + autoJump
                 + ", gates " + gates + " (" + gateSaving + " percent, Bifrost " + bifrost + ", wormholes " + wormholes + ", skip pulsar systems " + gatesNoPulsar + "), debug " + debug + ", capital key " + capitalKey

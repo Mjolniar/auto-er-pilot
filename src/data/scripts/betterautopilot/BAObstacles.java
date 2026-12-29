@@ -50,6 +50,7 @@ final class BAObstacles {
             boolean careful = p.hasAIFlag(TerrainAIFlags.AVOID_VERY_CAREFULLY);
             boolean drain = drains(p, fleet);
             if (!careful && !drain) continue;
+            if (coronaKind(p, careful) && !BASettings.hazardCoronas) continue;
             if (p instanceof BaseTerrain && ((BaseTerrain) p).getRelatedEntity() == step) continue;
             Vector2f c = terrain.getLocation();
             float r = effectRadius(p, c, q);
@@ -61,6 +62,7 @@ final class BAObstacles {
         }
         for (PlanetAPI pl : loc.getPlanets()) {
             if (!(pl.isStar() || pl.isBlackHole()) || pl == step) continue;
+            if (!pl.isBlackHole() && !BASettings.hazardCoronas) continue;
             Vector2f c = pl.getLocation();
             float rr = capped(pl.getRadius() + margin, pl.getRadius(), BAGeom.dist(gx, gy, c.x, c.y), gr);
             if (rr <= 0f) continue;
@@ -371,6 +373,7 @@ final class BAObstacles {
         BAGeom.Circle best = holdingTerrain(loc, fleet, step);
         for (PlanetAPI pl : loc.getPlanets()) {
             if (!pl.isStar() && !pl.isBlackHole()) continue;
+            if (!pl.isBlackHole() && !BASettings.hazardCoronas) continue;
             Vector2f c = pl.getLocation();
             float rr = pl.getRadius() + margin;
             if (BAGeom.dist(t.x, t.y, c.x, c.y) > rr) continue;
@@ -392,6 +395,7 @@ final class BAObstacles {
                     || p instanceof PulsarBeamTerrainPlugin) continue;
             boolean careful = p.hasAIFlag(TerrainAIFlags.AVOID_VERY_CAREFULLY);
             if (!careful && !drains(p, fleet)) continue;
+            if (coronaKind(p, careful) && !BASettings.hazardCoronas) continue;
             Vector2f c = terrain.getLocation();
             float r = effectRadius(p, c, q);
             if (r <= 0f) continue;
@@ -401,6 +405,14 @@ final class BAObstacles {
           } catch (Throwable e) { bad(terrain, e); }
         }
         return best;
+    }
+
+    /**
+     * A star corona (the "Steer around star coronas" switch): the game's corona terrain and its kinds, without a black
+     * hole's event horizon (careful: AVOID_VERY_CAREFULLY). Other mods' CR-draining terrain stays with the main switch.
+     */
+    static boolean coronaKind(CampaignTerrainPlugin p, boolean careful) {
+        return !careful && p instanceof StarCoronaTerrainPlugin;
     }
 
     /**

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.57
+- Hazards: Added "Steer around star coronas", on by default. With it off, the fleet flies through coronas, and a course to a star goes to the star with no stop outside the corona. Suggested by kami360.
+- Hazards: Added "Steer around pulsar beams", off by default. The fleet flies on, waits for the beam to pass, or goes by a point around the star. With no way clear of the beam, it takes the way with the least time in it. Suggested by kami360.
+- Hazards: "Steer around hazards" stays the main switch for both and for black holes. Saved settings carry over.
+
 ## 0.1.56
 - Abyssal Burn: Stays on while the fleet slows down for storms or asteroids. It was turned off for every slow-down, which kept it off for most of the Abyssal Depths.
 - Abyssal Burn: Turned on in the Abyssal Depths while slowing down for storms too. It is left off while Go Dark is on.

@@ -16,6 +16,8 @@
   "ba_slipAvoid": true,
   "ba_keepSB": true,
   "ba_hazards": true,
+  "ba_hazardCoronas": true,
+  "ba_hazardPulsars": false,
   "ba_hazardMargin": 300,
   "ba_fleets": true,
   "ba_fleetMargin": 1.0,
