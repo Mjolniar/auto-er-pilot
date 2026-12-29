@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.58
+- Saves: Fixed a Sustained Burn or Reverse Polarity turn-off kept for a salvaged or expired target being written to the save as the whole object.
+- Pulsar beams: Fixed a wrong turn rate for one plan when a trip starts after days in the system without one.
+- Stability: Errors while reading settings, on game load and in the gate transit dialog are caught and logged.
+- Log: Lines about a fleet held in a corona or pulsar beam name a map point by its system.
+
 ## 0.1.57
 - Hazards: Added "Steer around star coronas", on by default. With it off, the fleet flies through coronas, and a course to a star goes to the star with no stop outside the corona. Suggested by kami360.
 - Hazards: Added "Steer around pulsar beams", off by default. The fleet flies on, waits for the beam to pass, or goes by a point around the star. With no way clear of the beam, it takes the way with the least time in it. Suggested by kami360.

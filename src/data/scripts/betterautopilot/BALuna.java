@@ -18,6 +18,7 @@ public class BALuna implements LunaSettingsListener {
     /** Saving in LunaLib's menu applies the new values at once. */
     @Override
     public void settingsChanged(String modId) {
-        if (BASettings.MOD.equals(modId)) BASettings.load();
+        try { if (BASettings.MOD.equals(modId)) BASettings.load(); }
+        catch (Throwable t) { BASettings.LOG.warn("Auto-er Pilot: new settings not applied; the last values stay", t); }
     }
 }

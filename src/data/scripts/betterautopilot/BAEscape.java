@@ -89,7 +89,7 @@ final class BAEscape {
         stuck.reset();
         // step 1 when held: normal burn
         if (BASettings.windBurn && sbOn) {
-            abilities.sbOff(fleet, "held in " + what + " on the way to " + step.getName() + ", normal burn");
+            abilities.sbOff(fleet, "held in " + what + " on the way to " + BAScript.name(step) + ", normal burn");
             return false;
         }
         // step 2: Emergency Burn, once per stay
@@ -97,16 +97,16 @@ final class BAEscape {
             ebTried = true;
             String why = emergencyBurn(fleet);
             if (why == null) {
-                BAScript.LOG.info("Auto-er Pilot: held in " + what + " on the way to " + step.getName() + "; Emergency Burn");
+                BAScript.LOG.info("Auto-er Pilot: held in " + what + " on the way to " + BAScript.name(step) + "; Emergency Burn");
                 return false;
             }
-            BAScript.LOG.info("Auto-er Pilot: held in " + what + " on the way to " + step.getName() + "; Emergency Burn skipped: " + why);
+            BAScript.LOG.info("Auto-er Pilot: held in " + what + " on the way to " + BAScript.name(step) + "; Emergency Burn skipped: " + why);
         }
         // step 3: Transverse Jump out of a pulsar beam
         if (wind instanceof PulsarBeamTerrainPlugin && BASettings.pulsarEscape) return transverseJump(fleet, step);
         if (!noted) {
             noted = true;
-            BAScript.LOG.info("Auto-er Pilot: held in " + what + " on the way to " + step.getName() + "; nothing more to try");
+            BAScript.LOG.info("Auto-er Pilot: held in " + what + " on the way to " + BAScript.name(step) + "; nothing more to try");
         }
         return false;
     }
@@ -147,7 +147,7 @@ final class BAEscape {
         if (tj == null || !tj.isUsable()) {
             if (!noted) {
                 noted = true;
-                BAScript.LOG.info("Auto-er Pilot: held in a pulsar beam on the way to " + step.getName() + "; Transverse Jump "
+                BAScript.LOG.info("Auto-er Pilot: held in a pulsar beam on the way to " + BAScript.name(step) + "; Transverse Jump "
                         + (tj == null ? "not known" : "not usable (fuel or cooldown)"));
             }
             return false;
@@ -156,7 +156,7 @@ final class BAEscape {
         if (blocked(fleet, tj)) {
             if (!noted) {
                 noted = true;
-                BAScript.LOG.info("Auto-er Pilot: held in a pulsar beam on the way to " + step.getName() + "; Transverse Jump skipped: Go Dark or another ability is on that it does not go with");
+                BAScript.LOG.info("Auto-er Pilot: held in a pulsar beam on the way to " + BAScript.name(step) + "; Transverse Jump skipped: Go Dark or another ability is on that it does not go with");
             }
             return false;
         }
@@ -166,9 +166,9 @@ final class BAEscape {
             return false;
         }
         jumpedFrom = fleet.getContainingLocation();
-        jumpedFor = step.getName();
+        jumpedFor = BAScript.name(step);
         waitJump = JUMP_WAIT;
-        BAScript.LOG.info("Auto-er Pilot: held in a pulsar beam on the way to " + step.getName() + "; Transverse Jump into hyperspace");
+        BAScript.LOG.info("Auto-er Pilot: held in a pulsar beam on the way to " + BAScript.name(step) + "; Transverse Jump into hyperspace");
         return true;
     }
 
@@ -178,7 +178,7 @@ final class BAEscape {
             SectorEntityToken course = ui.getUltimateCourseTarget();
             if (course != null && course.getContainingLocation() == jumpedFrom) {
                 ui.clearLaidInCourse();
-                BAScript.LOG.info("Auto-er Pilot: out of the pulsar beam; course to " + course.getName()
+                BAScript.LOG.info("Auto-er Pilot: out of the pulsar beam; course to " + BAScript.name(course)
                         + " cleared (it leads back into " + jumpedFrom.getName() + ")");
             } else {
                 BAScript.LOG.info("Auto-er Pilot: out of the pulsar beam on the way to " + jumpedFor);

@@ -13,7 +13,8 @@ public class BAModPlugin extends BaseModPlugin {
     public void onApplicationLoad() {
         try { if (BASettings.luna()) BALuna.register(); }
         catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: LunaLib link failed; using " + BASettings.FILE, t); }
-        BASettings.load();
+        try { BASettings.load(); }
+        catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: settings not read at startup; using the defaults", t); }
     }
 
     @Override
@@ -21,18 +22,30 @@ public class BAModPlugin extends BaseModPlugin {
         // a go-slow request waiting for the next update is not saved
         try { BASlowKeeper.clear(Global.getSector().getPlayerFleet()); }
         catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: go-slow request not removed before saving", t); }
+        // a turn-off kept for a target that is gone would be saved as the whole object
+        try { BAAbilities.beforeSave(Global.getSector().getPlayerFleet()); }
+        catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: kept ability turn-offs not checked before saving", t); }
     }
 
     @Override
     public void onGameLoad(boolean newGame) {
-        if (!BASettings.load()) {
-            Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: LunaLib settings not loaded; using " + BASettings.FILE);
-            BASettings.load(false);
-        }
+        // each step on its own: an error in one (another mod's settings or objects) must not stop the save from loading
+        try {
+            if (!BASettings.load()) {
+                Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: LunaLib settings not loaded; using " + BASettings.FILE);
+                BASettings.load(false);
+            }
+        } catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: settings not read on load; the last values stay", t); }
         BASlip.chosen = null;
-        BAStorms.ratForget();
-        BAObstacles.shellsReset();
-        BAGates.load();
+        try { BAStorms.ratForget(); }
+        catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: storm state not reset on load", t); }
+        try { BAObstacles.shellsReset(); }
+        catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: obstacle state not reset on load", t); }
+        try { BAGates.load(); }
+        catch (Throwable t) {
+            Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: gate route not taken up from the save", t);
+            try { BAGates.reset(); } catch (Throwable t2) { }
+        }
         try { BACapital.register(); }
         catch (Throwable t) { Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: capital key not added", t); }
         try {
@@ -41,8 +54,12 @@ public class BAModPlugin extends BaseModPlugin {
         } catch (Throwable t) {
             Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: dialog plugin not registered; jump and gate dialogs stay as they are", t);
         }
-        if (Global.getSector().hasTransientScript(BAScript.class)) return;
-        Global.getSector().addTransientScript(new BAScript());
-        Global.getLogger(BAModPlugin.class).info("Auto-er Pilot: steering script added");
+        try {
+            if (Global.getSector().hasTransientScript(BAScript.class)) return;
+            Global.getSector().addTransientScript(new BAScript());
+            Global.getLogger(BAModPlugin.class).info("Auto-er Pilot: steering script added");
+        } catch (Throwable t) {
+            Global.getLogger(BAModPlugin.class).warn("Auto-er Pilot: steering script not added; the game's own autopilot flies", t);
+        }
     }
 }

@@ -314,6 +314,19 @@ final class BABeams {
 
     /** Shortest and longest time between the two readings a turn rate comes from, in days. */
     static final float RATE_MIN_DAYS = 0.05f, RATE_MAX_DAYS = 1f;
+    /**
+     * Readings further apart than this, in days, give no turn rate: two readings tell a turn of under 90 degrees only,
+     * and a beam turns up to 20 degrees a day. The first reading gets that old when the beams were not looked at for a
+     * while (the fleet stayed in the system without a trip).
+     */
+    static final float RATE_STALE_DAYS = 1.5f;
+
+    /** Pure: the turn rate in degrees a day from two readings days apart, or NaN (too close, too far apart, or faster than a beam turns). */
+    static float rateFrom(float from, float to, float days) {
+        if (!(days >= RATE_MIN_DAYS) || days > RATE_STALE_DAYS) return Float.NaN;
+        float perDay = turn(from, to) / days;
+        return Math.abs(perDay) <= 85f ? perDay : Float.NaN;
+    }
 
     /** Reads the beams of the star system the fleet is in: direction now, and the turn rate once two readings are apart enough. */
     static final class Tracker {
@@ -356,10 +369,11 @@ final class BABeams {
                 }
                 if (!tr.based) { tr.based = true; tr.baseAngle = angle; tr.baseStamp = clock.getTimestamp(); continue; }
                 float days = clock.getElapsedDaysSince(tr.baseStamp);
-                if (days < 0f) { tr.baseAngle = angle; tr.baseStamp = clock.getTimestamp(); }
+                // a first reading too old to tell the turn from (the beams were not looked at for days): a new first reading
+                if (days < 0f || days > RATE_STALE_DAYS) { tr.baseAngle = angle; tr.baseStamp = clock.getTimestamp(); }
                 else if (days >= RATE_MIN_DAYS) {
-                    float perDay = turn(tr.baseAngle, angle) / days;
-                    if (Math.abs(perDay) <= 85f) { tr.rate = perDay; tr.rated = true; }
+                    float perDay = rateFrom(tr.baseAngle, angle, days);
+                    if (!Float.isNaN(perDay)) { tr.rate = perDay; tr.rated = true; }
                     if (days >= RATE_MAX_DAYS) { tr.baseAngle = angle; tr.baseStamp = clock.getTimestamp(); }
                 }
                 if (!tr.rated) continue;

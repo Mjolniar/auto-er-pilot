@@ -165,8 +165,8 @@ final class BAAbilities {
             if (byPlayer) {
                 sbPlayerOff = true;
                 // kept in the fleet's memory with the target, so a save and load keeps it off for this target
-                // (not for a fleet: the save would keep it after it despawns)
-                if (target != null && !(target instanceof CampaignFleetAPI)) fleet.getMemoryWithoutUpdate().set(SB_OFF_FOR, target);
+                // (not for a fleet or a target that is gone: the save would hold the whole object)
+                if (keepable(target)) fleet.getMemoryWithoutUpdate().set(SB_OFF_FOR, target);
             }
             // turned off here (sbOff): that line is already written
             if (BASettings.debug && !here) {
@@ -187,7 +187,7 @@ final class BAAbilities {
             if (!rpPlayerOff) BAScript.LOG.info("Auto-er Pilot: Reverse Polarity turned off by the player; left off for this target");
             rpPlayerOff = true;
             // kept with the trip in the fleet's memory, so a save and load keeps it off (not for a fleet target)
-            if (target != null && !(target instanceof CampaignFleetAPI)) fleet.getMemoryWithoutUpdate().set(RP_OFF_FOR, target);
+            if (keepable(target)) fleet.getMemoryWithoutUpdate().set(RP_OFF_FOR, target);
         }
         if (!rpWas && rpOnNow && !rpOnHere) {   // the player turned it on
             rpPlayerOff = false;
@@ -233,6 +233,33 @@ final class BAAbilities {
     static final String SB_OFF_FOR = "$better_autopilot_sbOffFor";
     /** Player fleet memory: the trip the player turned Reverse Polarity off for. */
     static final String RP_OFF_FOR = "$better_autopilot_rpOffFor";
+
+    /** A trip target a turn-off may be kept with in the fleet's memory: not a fleet, and still there. */
+    static boolean keepable(SectorEntityToken e) {
+        return e != null && !(e instanceof CampaignFleetAPI) && !e.isExpired();
+    }
+
+    /**
+     * Pure: a kept turn-off is dropped before a save. The game writes a memory value that is an entity by its id only
+     * while the entity is alive, and whole otherwise. entity: the value is an entity; point: the game's location token
+     * (a course to a spot on the map, never in a location's lists and small). Anything that is not an entity is dropped.
+     */
+    static boolean dropBeforeSave(boolean entity, boolean expired, boolean alive, boolean point) {
+        return !entity || expired || (!alive && !point);
+    }
+
+    /** Before a save: the turn-offs kept for a target that is gone (salvaged, expired, despawned) are taken out of the fleet's memory. */
+    static void beforeSave(CampaignFleetAPI fleet) {
+        if (fleet == null) return;
+        MemoryAPI m = fleet.getMemoryWithoutUpdate();
+        for (String k : new String[] {SB_OFF_FOR, RP_OFF_FOR}) {
+            Object o = m.get(k);
+            if (o == null) continue;
+            boolean entity = o instanceof SectorEntityToken;
+            SectorEntityToken e = entity ? (SectorEntityToken) o : null;
+            if (dropBeforeSave(entity, entity && e.isExpired(), entity && e.isAlive(), entity && BAScript.pointToken(e))) m.unset(k);
+        }
+    }
 
     /**
      * The id of an active or winding-up ability with the slow-down tag, or null. Any other such ability comes before Go

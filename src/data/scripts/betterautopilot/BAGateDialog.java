@@ -23,11 +23,15 @@ public class BAGateDialog implements InteractionDialogPlugin {
     @Override
     public void init(InteractionDialogAPI dialog) {
         dlg = dialog;
-        dialog.setOpacity(0f);
-        dialog.setBackgroundDimAmount(0f);
-        dialog.hideVisualPanel();
-        dialog.setOptionOnEscape("Leave", LEAVE);
         pending = !skip;
+        try {
+            dialog.setOpacity(0f);
+            dialog.setBackgroundDimAmount(0f);
+            dialog.hideVisualPanel();
+            dialog.setOptionOnEscape("Leave", LEAVE);
+        } catch (Throwable t) {
+            BAGates.LOG.warn("Auto-er Pilot: gate transit dialog not set up; it closes on the next frame", t);
+        }
     }
 
     @Override
@@ -46,16 +50,20 @@ public class BAGateDialog implements InteractionDialogPlugin {
 
     private void close() {
         try { dlg.dismiss(); } catch (Throwable t) { }
-        Global.getSector().setPaused(false);
+        try { Global.getSector().setPaused(false); } catch (Throwable t) { }
     }
 
     /** Escape before the transit ran: the route ends and the course to its target is laid in again. */
     @Override
     public void optionSelected(String optionText, Object optionData) {
-        if (pending) {
-            pending = false;
-            BAGates.LOG.info("Auto-er Pilot: gate transit dialog closed before the transit; course to the target laid in again");
-            BAGates.failed();
+        try {
+            if (pending) {
+                pending = false;
+                BAGates.LOG.info("Auto-er Pilot: gate transit dialog closed before the transit; course to the target laid in again");
+                BAGates.failed();
+            }
+        } catch (Throwable t) {
+            BAGates.LOG.warn("Auto-er Pilot: gate transit dialog not closed cleanly", t);
         }
         close();
     }
